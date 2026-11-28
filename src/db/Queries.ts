@@ -22,6 +22,18 @@ export  const showExpenses = async() =>{
   return data;
 };
 
+export  const showIncome = async() =>{
+  const{data} = await supabase.from('transactions')
+  .select('*').order('T_Date', { ascending: false }).eq('t_type', 'income');
+  return data;
+};
+
+export  const showTranasactionTypes = async() =>{
+  const{data} = await supabase.from('transactions')
+  .select('t_type');
+  return data;
+};
+
 // only selects amount. This function may be necessary for updating
 //the total balance by using the output as an input param for
 //updateBalance rpc
@@ -174,13 +186,16 @@ export const newTransaction = async(amount: number, category: number, currency: 
   }
 };
 
-export const createBalance = async(UserID: string, 
-  annualBudget: number, initializeBalance: number) =>{
+export const createBalance = async(annualBudget: number, initializeBalance: number) =>{
+  //https://supabase.com/docs/reference/javascript/auth-getuseridentities
   try{ 
-    let { data: balance } = await supabase
-    .from('balance').insert({account_id: UserID, 
+    const { data: { user }, error: error3 } = await supabase.auth.getUser()
+    if(user == null){throw(error3)};
+
+    const { data: balance } = await supabase
+    .from('balance').update({ 
       annual_budget: annualBudget, 
-      total_balance: initializeBalance}).select();
+      total_balance: initializeBalance}).eq('account_id', user.id);
   
     if(balance){console.log(balance)}
     return balance;
