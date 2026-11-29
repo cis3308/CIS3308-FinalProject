@@ -27,7 +27,8 @@ export async function logout(){
 	window.location.replace('/CIS3308-FinalProject/index.html')
 }
 export async function login(client:SupabaseClient<Database>){
-	const {data:_data,error}=await client.auth.signInWithOAuth({provider:'github',options:{redirectTo:'https://cis3308.github.io/CIS3308-FinalProject/mainpage.html'}})
+	const url=new URL('mainpage.html',window.location.origin+import.meta.env.BASE_URL).href
+	const {data:_data,error}=await client.auth.signInWithOAuth({provider:'github',options:{redirectTo:url}})
 	if(error!==null)return console.error(error)
 }
 export const show_logged_in=(authstate:LoggedIn)=>{
