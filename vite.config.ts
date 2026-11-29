@@ -6,8 +6,8 @@ export default defineConfig({
     rolldownOptions:{
       input:{
         main:resolve(import.meta.dirname,'index.html'),
-        budget:resolve(import.meta.dirname,'holly/BudgetPage.html'),
-        setBudget:resolve(import.meta.dirname,'holly/setBudgetPage.html'),
+        budget:resolve(import.meta.dirname,'BudgetPage.html'),
+        setBudget:resolve(import.meta.dirname,'setBudgetPage.html'),
         mainpage:resolve(import.meta.dirname,'mainpage.html'),
         income:resolve(import.meta.dirname,'incomepage.html'),
         expense:resolve(import.meta.dirname,'expensepage.html')
