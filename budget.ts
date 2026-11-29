@@ -326,7 +326,7 @@ editButton?.addEventListener("click", () => {
         doneEditing = false;
     }
 });
-/*
+
 ///////////////////////////////////////////////
 //Budget Pie Chart
 interface ChartData {
@@ -375,7 +375,7 @@ function updatePieChart(){
         .attr("d", arc);
 
 }
-*/
+
 function updateTotals() {
 
     const totalBudget = expenses.reduce((sum, expense) => sum + expense.budget, 0);
