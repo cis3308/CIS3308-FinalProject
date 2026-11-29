@@ -12,19 +12,19 @@ export  const showEventEntries = async() =>{
 
 export  const showTransactions = async() =>{
   const{data} = await supabase.from('transactions')
-  .select('*').order('T_Date', { ascending: false });
+  .select('*').order('t_date', { ascending: false });
   return data;
 };
 
 export  const showExpenses = async() =>{
   const{data} = await supabase.from('transactions')
-  .select('*').order('T_Date', { ascending: false }).eq('t_type', 'expense');
+  .select('*').order('t_date', { ascending: false }).eq('t_type', 'expense');
   return data;
 };
 
 export  const showIncome = async() =>{
   const{data} = await supabase.from('transactions')
-  .select('*').order('T_Date', { ascending: false }).eq('t_type', 'income');
+  .select('*').order('t_date', { ascending: false }).eq('t_type', 'income');
   return data;
 };
 
@@ -45,7 +45,7 @@ export  const showTransactionAmount = async() =>{
 
 export  const showAnnualBudget = async() =>{
   const{data} = await supabase.from('balance')
-  .select('Annual_Budget');
+  .select('annual_budget');
   return data;
 };
 
@@ -111,7 +111,7 @@ export  const showCategories = async() =>{
 
 export  const showCategoryTransactions = async(category: number) =>{
   const{data} = await supabase.from('transactions')
-  .select('*').order('T_Date', { ascending: false }).eq('c_id', category);
+  .select('*').order('t_date', { ascending: false }).eq('c_id', category);
   return data;
 };
 
