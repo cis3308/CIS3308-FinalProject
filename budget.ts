@@ -62,25 +62,6 @@ async function loadCategories()
     });
 }
 
-/////////////////////////////////////////////////////
-
-//convert month to start and end dates
-function getMonthDateRange(selectedMonth: string) {
-
-    const [year, month] = selectedMonth.split("-").map(Number);
-
-    const startDate = `${selectedMonth}-01`;
-
-    const lastDay = new Date(year, month, 0).getDate();
-
-    const endDate = `${selectedMonth}-${String(lastDay).padStart(2, "0")}`;
-
-    return {
-        startDate,
-        endDate
-    };
-}
-
 ///////////////////////////////////////////////
 
 //save budgets with its category for each month
@@ -125,8 +106,8 @@ function getDates(SelectedMonth: string) {
         end: `${month}-${String(lastDay).padStart(2, "0")}`
     };
 }
-/*
-//retireve for passing to queries
+
+//retireve for passing to queries (year month day)
 function getDateRange(selectedMonth: string) {
 
     const [year, month] = selectedMonth.split("-").map(Number);
@@ -143,14 +124,14 @@ function getDateRange(selectedMonth: string) {
         endDate
     };
 }
-*/
+
 const monthDropdown = document.querySelector<HTMLInputElement>("#selected-month");
 
 monthDropdown?.addEventListener("change", () => {
 
     if (!monthDropdown.value) return;
 
-    const { startDate, endDate } = getMonthDateRange(monthDropdown.value);
+    const { startDate, endDate } = getDateRange(monthDropdown.value);
 
     console.log(startDate);
     console.log(endDate);
