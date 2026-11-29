@@ -1,3 +1,4 @@
+/*
 import {
     showCategories,
     showPieSlicePercentage
@@ -67,6 +68,5 @@ export async function updatePieChart(
         .transition()
         .duration(400)
         .attr("d", arc);
-
 }
-
+*/
