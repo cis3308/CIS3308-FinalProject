@@ -1,4 +1,6 @@
 import data from "./transactions.json";
+import * as Q from "./src/db/Queries";
+import *  as T from "./types/database.types";
 
 type Transaction = {
     t_date: string;
@@ -10,8 +12,16 @@ type Transaction = {
     description?: string;
 };
 
+console.log("mainpage.ts is working wow top layer");
+
 function renderMainPage(): void {
-    const transactions: Transaction[] = data.transactions; // call backend
+    console.log("mainpage.ts is working wow func layer");
+    // const transactions: Transaction[] = data.transactions; // call backend
+    const transactions = async() =>
+    {
+        Q.showTransactions();
+    }
+    // const transactions: Promise<Transaction> = Q.showTransactions;
     const yenPerDollar = 150; // call backend
 
     // Navigation
@@ -228,5 +238,7 @@ function renderMainPage(): void {
     main.append(overview, recentSection);
     document.body.append(header, main, popup);
 }
+
+console.log("mainpage.ts is working wow bottom");
 
 renderMainPage();

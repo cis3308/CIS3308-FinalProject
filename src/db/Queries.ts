@@ -69,6 +69,7 @@ export const showMonthlyExpenses = async(start_date: string, end_date: string) =
 };
 
 //This method performs the division as well. Use to find pie slice size.
+// use cat id, use for each existing cat - loop over c_id
 export const  showPieSlicePercentage = async(start_date: string, end_date: string, categoryID: number) =>{
   const{data: total, error: error1} = await supabase.rpc('showtotalexpensesbycategory', {startdate: start_date, enddate: end_date, categorytype: categoryID});
   if(total == null){throw(error1)};
