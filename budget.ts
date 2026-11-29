@@ -36,6 +36,7 @@ const categoryDropdown = document.querySelector<HTMLSelectElement>("#category-na
 const currencyDropdown = document.querySelector<HTMLSelectElement>("#category-currency");
 const budgetInput = document.querySelector<HTMLInputElement>("#category-limit");
 
+const color = d3.scaleOrdinal(d3.schemeTableau10);
 
 //create category dropdown
 async function loadCategories()
@@ -60,25 +61,6 @@ async function loadCategories()
 
         categoryDropdown.appendChild(option);
     });
-}
-
-/////////////////////////////////////////////////////
-
-//convert month to start and end dates
-function getMonthDateRange(selectedMonth: string) {
-
-    const [year, month] = selectedMonth.split("-").map(Number);
-
-    const startDate = `${selectedMonth}-01`;
-
-    const lastDay = new Date(year, month, 0).getDate();
-
-    const endDate = `${selectedMonth}-${String(lastDay).padStart(2, "0")}`;
-
-    return {
-        startDate,
-        endDate
-    };
 }
 
 ///////////////////////////////////////////////
@@ -109,24 +91,7 @@ function saveMonthBudgets() {
 
 ///////////////////////////////////////////////
 
-//retrieve the start and end dates for this page
-function getDates(SelectedMonth: string) {
-
-    const [year, month] = SelectedMonth.split("-").map(Number);
-
-    const lastDay = new Date(
-        year,
-        month,
-        0
-    ).getDate();
-
-    return {
-        start: `${month}-01`,
-        end: `${month}-${String(lastDay).padStart(2, "0")}`
-    };
-}
-
-//retireve for passing to queries
+//retireve for passing to queries (year month day)
 function getDateRange(selectedMonth: string) {
 
     const [year, month] = selectedMonth.split("-").map(Number);
@@ -150,7 +115,7 @@ monthDropdown?.addEventListener("change", () => {
 
     if (!monthDropdown.value) return;
 
-    const { startDate, endDate } = getMonthDateRange(monthDropdown.value);
+    const { startDate, endDate } = getDateRange(monthDropdown.value);
 
     console.log(startDate);
     console.log(endDate);
@@ -163,15 +128,15 @@ async function loadMonthlyExpenses() {
 
     if (!monthInput?.value) return;
 
-    const { start, end } = getDates(monthInput.value);
+    const { startDate, endDate } = getDateRange(monthInput.value);
 
     expenses = loadMonthBudgets();
 
     for (const expense of expenses) {
 
         const spent = await showTotalExpensesByCategory(
-            start,
-            end,
+            startDate,
+            endDate,
             expense.c_id
         );
 
@@ -272,9 +237,23 @@ function displayExpenses() {
 
         const top = document.createElement("div");
         top.classList.add("top");
+        
+        
+        const canvas = document.createElement("canvas") as HTMLCanvasElement
+        const ctx = canvas.getContext("2d")!;
+
+        canvas.width = 20;
+        canvas.height = 20;
+
+        ctx.beginPath();
+        ctx.arc(10, 10, 5, 0, Math.PI * 2);
+        ctx.fillStyle = color(expense.category);
+        ctx.fill();
+
 
         const name = document.createElement("span");
-        name.textContent = expense.category;
+        name.appendChild(canvas);
+        name.append(`${expense.category}`);
 
         const amount = document.createElement("span");
         amount.classList.add("amount");
@@ -368,8 +347,6 @@ const svg = chartContainer
 .append("g")
 .attr("transform", `translate(${width / 2}, ${height / 2})`)
 
-const color = d3.scaleOrdinal(d3.schemeTableau10);
-
 const pie = d3.pie<ChartData>()
 .value(d => d.value)
 .sort(null);
@@ -454,9 +431,10 @@ monthInput?.addEventListener("change", displayMonthTitle);
 async function init() {
     if(!monthInput) return;
 
-    monthInput.value = new Date()
-        .toString()
-        .slice(0, 7);
+    //set the start month budget to the current month
+    const date = new Date();
+
+    monthInput.value = `${date.getFullYear()}-${String(date.getMonth() + 1).padStart(2, "0")}`  
 
     await loadCategories();
     await displayMonthTitle();
