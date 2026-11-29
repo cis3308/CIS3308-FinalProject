@@ -22,6 +22,7 @@ function renderIncomePage(): void {
         const today = new Date();
         const month = String(today.getMonth() + 1).padStart(2, "0");
         const day = String(today.getDate()).padStart(2, "0");
+
         return `${today.getFullYear()}-${month}-${day}`;
     }
 
@@ -29,6 +30,7 @@ function renderIncomePage(): void {
         const number = amount.toLocaleString("en-US", {
             maximumFractionDigits: currency === "JPY" ? 0 : 2
         });
+
         return `${number} ${currency}`;
     }
 
@@ -286,8 +288,15 @@ function renderIncomePage(): void {
 
     popupActions.append(cancelButton, saveButton);
     form.append(
-        popupTitle, dateLabel, titleLabel, titleList, categoryLabel,
-        amountRow, convertedAmount, descriptionLabel, popupActions
+        popupTitle,
+        dateLabel,
+        titleLabel,
+        titleList,
+        categoryLabel,
+        amountRow,
+        convertedAmount,
+        descriptionLabel,
+        popupActions
     );
     popup.append(form);
 
