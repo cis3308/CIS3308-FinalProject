@@ -1,9 +1,9 @@
-import data from "./budget.json";
+//import data from "./budget.json";
 import {
     showCategories,
     showTotalExpensesByCategory
 } from "./src/db/Queries.ts";
-import * as d3 from "d3";
+//import * as d3 from "d3";
 
 
 
@@ -179,7 +179,7 @@ async function loadMonthlyExpenses() {
     }
 
     displayExpenses();
-    updatePieChart();
+    //updatePieChart();
     updateTotals();
 }
 
@@ -339,7 +339,7 @@ editButton?.addEventListener("click", () => {
 
         saveMonthBudgets();
         displayExpenses();
-        updatePieChart();
+        //updatePieChart();
         updateTotals();
 
         editButton.textContent = "Edit";
