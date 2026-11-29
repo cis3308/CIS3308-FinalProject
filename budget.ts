@@ -1,9 +1,9 @@
-import data from "./budget.json";
+//import data from "./budget.json";
 import {
     showCategories,
     showTotalExpensesByCategory
 } from "./src/db/Queries.ts";
-import * as d3 from "d3";
+//import * as d3 from "d3";
 
 
 
@@ -125,7 +125,7 @@ function getDates(SelectedMonth: string) {
         end: `${month}-${String(lastDay).padStart(2, "0")}`
     };
 }
-
+/*
 //retireve for passing to queries
 function getDateRange(selectedMonth: string) {
 
@@ -143,7 +143,7 @@ function getDateRange(selectedMonth: string) {
         endDate
     };
 }
-
+*/
 const monthDropdown = document.querySelector<HTMLInputElement>("#selected-month");
 
 monthDropdown?.addEventListener("change", () => {
@@ -179,7 +179,7 @@ async function loadMonthlyExpenses() {
     }
 
     displayExpenses();
-    updatePieChart();
+    //updatePieChart();
     updateTotals();
 }
 
@@ -339,7 +339,7 @@ editButton?.addEventListener("click", () => {
 
         saveMonthBudgets();
         displayExpenses();
-        updatePieChart();
+        //updatePieChart();
         updateTotals();
 
         editButton.textContent = "Edit";
@@ -347,7 +347,7 @@ editButton?.addEventListener("click", () => {
         doneEditing = false;
     }
 });
-
+/*
 ///////////////////////////////////////////////
 //Budget Pie Chart
 interface ChartData {
@@ -398,7 +398,7 @@ function updatePieChart(){
         .attr("d", arc);
 
 }
-
+*/
 function updateTotals() {
 
     const totalBudget = expenses.reduce((sum, expense) => sum + expense.budget, 0);
