@@ -86,7 +86,7 @@ function renderMainPage(): void {
     const budget_link = document.createElement("a");
     budget_link.className = "budget-link";
     budget_link.textContent = "Budget";
-    budget_link.href = "holly/BudgetPage.html";
+    budget_link.href = "budgetpage.html";
 
     budgetLinks.append(income_link, expense_link, budget_link);
     overview.append(monthlyBudget, budgetLinks);

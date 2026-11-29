@@ -1,31 +1,362 @@
 import data from "./budget.json";
-declare const d3: typeof import("d3");
+import {
+    showCategories,
+    showTotalExpensesByCategory
+} from "./src/db/Queries.ts";
+import * as d3 from "d3";
+
+
+
+/////////////////////////////////////
+//giving a budget amount to each c_id in local storage
 
 interface Expense {
+    c_id: number
     category: string;
     budget: number;
-    spent: number;
+    currency: string;
+    spent:number;
 }
 
-const savedExpenses = localStorage.getItem("expenses");
+interface category {
+    c_id: number;
+    category: string | null;
+}
 
-const expenses: Expense[] = savedExpenses
-    ? JSON.parse(savedExpenses)
-    : data.expenses;
+let categories: category[] =[];
+let expenses: Expense[] = [];
+
+
+const monthInput = document.querySelector<HTMLInputElement>("#selected-month");
+
+const budgetList = document.getElementById("expense-list");
+
+const addPopup = document.getElementById("category-popup-container");
+const categoryDropdown = document.querySelector<HTMLSelectElement>("#category-name");
+const currencyDropdown = document.querySelector<HTMLSelectElement>("#category-currency");
+const budgetInput = document.querySelector<HTMLInputElement>("#category-limit");
+
+
+//create category dropdown
+async function loadCategories()
+{
+    const result = await showCategories();
+
+    categories = (result ?? []) as category[];
+
+    if (!categoryDropdown)
+        return;
+
+    categoryDropdown.innerHTML =
+        `<option value="">-- Select Category --</option>`;
+
+    categories.forEach(category => {
+
+        const option = document.createElement("option");
+
+        option.value = String(category.c_id);
+
+        option.textContent = category.category ?? "Unnamed";
+
+        categoryDropdown.appendChild(option);
+    });
+}
+
+/////////////////////////////////////////////////////
+
+//convert month to start and end dates
+function getMonthDateRange(selectedMonth: string) {
+
+    const [year, month] = selectedMonth.split("-").map(Number);
+
+    const startDate = `${selectedMonth}-01`;
+
+    const lastDay = new Date(year, month, 0).getDate();
+
+    const endDate = `${selectedMonth}-${String(lastDay).padStart(2, "0")}`;
+
+    return {
+        startDate,
+        endDate
+    };
+}
+
+///////////////////////////////////////////////
+
+//save budgets with its category for each month
+function getBudgetStorage() {
+
+    return `categoryBudgets:${monthInput?.value}`;
+}
+
+function loadMonthBudgets(): Expense[] {
+
+    const saved = localStorage.getItem(getBudgetStorage());
+
+    if (!saved) return [];
+
+    return JSON.parse(saved) as Expense[];
+}
+
+function saveMonthBudgets() {
+
+    localStorage.setItem(
+        getBudgetStorage(),
+        JSON.stringify(expenses)
+    );
+}
 
 
 ///////////////////////////////////////////////
+
+//retrieve the start and end dates for this page
+function getDates(SelectedMonth: string) {
+
+    const [year, month] = SelectedMonth.split("-").map(Number);
+
+    const lastDay = new Date(
+        year,
+        month,
+        0
+    ).getDate();
+
+    return {
+        start: `${month}-01`,
+        end: `${month}-${String(lastDay).padStart(2, "0")}`
+    };
+}
+
+//retireve for passing to queries
+function getDateRange(selectedMonth: string) {
+
+    const [year, month] = selectedMonth.split("-").map(Number);
+
+    const startDate = `${selectedMonth}-01`;
+
+    const lastDay = new Date(year, month, 0).getDate();
+
+    const endDate =
+        `${selectedMonth}-${String(lastDay).padStart(2, "0")}`;
+
+    return {
+        startDate,
+        endDate
+    };
+}
+
+const monthDropdown = document.querySelector<HTMLInputElement>("#selected-month");
+
+monthDropdown?.addEventListener("change", () => {
+
+    if (!monthDropdown.value) return;
+
+    const { startDate, endDate } = getMonthDateRange(monthDropdown.value);
+
+    console.log(startDate);
+    console.log(endDate);
+
+});
+///////////////////////////////////////////////
+
+//get expenses by month
+async function loadMonthlyExpenses() {
+
+    if (!monthInput?.value) return;
+
+    const { start, end } = getDates(monthInput.value);
+
+    expenses = loadMonthBudgets();
+
+    for (const expense of expenses) {
+
+        const spent = await showTotalExpensesByCategory(
+            start,
+            end,
+            expense.c_id
+        );
+
+        expense.spent = Number(spent ?? 0);
+    }
+
+    displayExpenses();
+    updatePieChart();
+    updateTotals();
+}
+
+
+///////////////////////////////////////////////
+
+//popup
+const addButton = document.getElementById("add");
+const cancelButton = document.getElementById("cancel");
+const confirmAddButton = document.getElementById("add-new");
+
+addButton?.addEventListener("click", () => {
+
+    addPopup?.classList.remove("hidden");
+
+});
+
+cancelButton?.addEventListener("click", () => {
+
+    addPopup?.classList.add("hidden");
+
+});
+
+confirmAddButton?.addEventListener("click", async () => {
+
+    const categoryID = Number(categoryDropdown?.value);
+    const amount = Number(budgetInput?.value);
+    const currency = currencyDropdown?.value ?? "JPY";
+
+    if (!categoryID || amount <= 0 || !Number.isFinite(amount)) {
+        alert("Select a category and enter a budget.");
+        return;
+    }
+
+    const alreadyExists = expenses.some(expense => expense.c_id === categoryID);
+
+    if (alreadyExists) {
+        alert("This category already has a budget.");
+        return;
+    }
+
+    const selectedCategory = categories.find(category => category.c_id === categoryID);
+
+    if (!selectedCategory) return;
+
+    const newExpense: Expense = {
+
+        c_id: categoryID,
+        category: selectedCategory.category ?? "Unnamed",
+        budget: amount,
+        currency: currency,
+        spent: 0
+    };
+
+    expenses.push(newExpense);
+
+    saveMonthBudgets();
+    await loadMonthlyExpenses();
+
+    addPopup?.classList.add("hidden");
+
+    if (categoryDropdown) categoryDropdown.value = "";
+    if (budgetInput) budgetInput.value = "";
+
+});
+
+///////////////////////////////////////////////
+
+//displaying budgets
+function displayExpenses() {
+
+    if (!budgetList) return;
+
+    budgetList.innerHTML = "";
+
+    expenses.forEach(expense => {
+
+        const remaining = expense.budget - expense.spent;
+
+        const category = document.createElement("div");
+
+        category.classList.add("expense-category");
+
+        const currencySymbols: Record<string, string> = {
+            JPY: "¥",
+            USD: "$",
+        };
+
+        const symbol = currencySymbols[expense.currency] ?? expense.currency;
+
+        const top = document.createElement("div");
+        top.classList.add("top");
+
+        const name = document.createElement("span");
+        name.textContent = expense.category;
+
+        const amount = document.createElement("span");
+        amount.classList.add("amount");
+        amount.textContent = `${symbol}${expense.budget}`;
+
+        top.append(name, amount);
+
+        const details = document.createElement("div");
+        details.classList.add("expense-details");
+        details.textContent = `Spent: ${symbol}${expense.spent} | Left: ${symbol}${remaining}`;
+
+        category.append(top, details);
+        budgetList.appendChild(category);
+
+    });
+}
+
+///////////////////////////////////////////////
+
+//edit button
+const editButton = document.getElementById("edit");
+
+let doneEditing = false;
+
+editButton?.addEventListener("click", () => {
+
+    if (!doneEditing) {
+
+        const amounts = document.querySelectorAll<HTMLElement>(".amount");
+
+        amounts.forEach((amount, index) => {
+
+            const input = document.createElement("input");
+
+            input.type = "number";
+            input.min = "0";
+            input.value = String(expenses[index].budget);
+
+            input.classList.add("amount");
+
+            amount.replaceWith(input);
+
+        });
+
+        editButton.textContent = "Save";
+
+        doneEditing = true;
+
+    } else {
+
+        const inputs = document.querySelectorAll<HTMLInputElement>(".amount");
+
+        inputs.forEach((input, index) => {
+
+            const newAmount = Number(input.value);
+
+            if (Number.isFinite(newAmount) && newAmount >= 0) {
+                expenses[index].budget = newAmount;
+            }
+
+        });
+
+        saveMonthBudgets();
+        displayExpenses();
+        updatePieChart();
+        updateTotals();
+
+        editButton.textContent = "Edit";
+
+        doneEditing = false;
+    }
+});
+
+///////////////////////////////////////////////
+//Budget Pie Chart
+interface ChartData {
+    category:string;
+    value: number;
+}
+
 const chartElement = document.querySelector("#pie-chart-container");
 const chartContainer = d3.select(chartElement);
-
-console.log("D3:", d3);
-console.log("Chart element:", chartElement);
-console.log("Expenses:", expenses);
-
-const mockdata = expenses.map(expense => ({
-    category: expense.category,
-    value: expense.budget
-}));
 
 const width = 150;
 const height = 150;
@@ -39,7 +370,7 @@ const svg = chartContainer
 
 const color = d3.scaleOrdinal(d3.schemeTableau10);
 
-const pie = d3.pie()
+const pie = d3.pie<ChartData>()
 .value(d => d.value)
 .sort(null);
 
@@ -47,274 +378,88 @@ const arc = d3.arc()
 .innerRadius(0)
 .outerRadius(radius);
 
-function update(mockdata){
-const nonZeroData = mockdata.filter(d => d.value > 0);
-const pieData = pie(nonZeroData);
+function updatePieChart(){
+    const chartDatas: ChartData[] = expenses.map(expense => ({
+        category: expense.category,
+        value: expense.budget
+    }));
 
-svg.selectAll("path")
-    .data(pieData, d => d.data.category)
-    .join("path")
-    .attr("fill", d => color(d.data.category))
-    .attr("stroke", "#fff")
-    .attr("stroke-width", 2)
-    .transition().duration(400)
-    .attr("d", arc);
+    const nonZeroData = chartDatas.filter(item => item.value > 0);
+    const pieData = pie(nonZeroData);
+
+    svg.selectAll("path")
+        .data(pieData, d => d.data.category)
+        .join("path")
+        .attr("fill", d => color(d.data.category))
+        .attr("stroke", "#fff")
+        .attr("stroke-width", 2)
+        .transition()
+        .duration(400)
+        .attr("d", arc);
 
 }
 
-update(mockdata);
+function updateTotals() {
 
+    const totalBudget = expenses.reduce((sum, expense) => sum + expense.budget, 0);
 
-///////////////////////////////////////////////
+    const totalSpent = expenses.reduce((sum, expense) => sum + expense.spent, 0);
 
-const addButton = document.getElementById("add");
-const editButton = document.getElementById("edit");
+    const budgetElement =   document.getElementById("total-budget");
 
-const addCategoryPopup = document.getElementById("category-popup-container");
-const cancelButton = document.getElementById("cancel");
+    const spentElement = document.getElementById("total-spent");
 
-//////////////////////////////////////////////////////////
-
-const budgetList = document.getElementById("expense-list");
-
-function displayExpenses() {
-
-    if (!budgetList) return;
-
-    budgetList.innerHTML = "";
-
-    expenses.forEach(expense => {
-
-        const category = document.createElement("div");
-        category.classList.add("expense-category");
-
-        category.innerHTML = `
-            <div class="top">
-                <span>${expense.category}</span>
-                <span class="amount">${expense.budget}</span>
-            </div>
-
-            <div class="bar">
-                <svg width="20" height="10"></svg>
-            </div>
-
-            <span>Spent: ${expense.spent}</span>
-            <span>Left: ${expense.budget - expense.spent}</span>
-        `;
-
-        budgetList.appendChild(category);
-    });
-}
-
-displayExpenses();
-
-///////////////////////////////////////////////////////
-const budgetMonth = document.getElementById(".set-title h1");
-
-function displayMonth()
-{
-    //if month slected display month title
-}
-
-//////////////////////////////////////////////////////////
-addButton?.addEventListener("click", () => {
-    addCategoryPopup?.classList.remove("hidden");
-});
-cancelButton?.addEventListener("click", () => {
-    console.log("cancel");
-    addCategoryPopup?.classList.add("hidden");
-});
-
-let doneEditing = false;
-
-editButton?.addEventListener("click", () => {
-
-    const amounts = document.querySelectorAll<HTMLElement>(".amount");
-
-    if (!doneEditing) {
-
-        amounts.forEach((amount, index) => {
-
-            const input = document.createElement("input");
-
-            input.type = "number";
-            input.value = String(expenses[index].budget);
-            input.classList.add("amount");
-
-            amount.replaceWith(input);
-        });
-
-        editButton.textContent = "Save";
-        doneEditing = true;
-
-    } else {
-
-        const inputs = document.querySelectorAll<HTMLInputElement>(".amount");
-
-        inputs.forEach((input, index) => {
-
-            expenses[index].budget = Number(input.value);
-        });
-
-        localStorage.setItem("expenses", JSON.stringify(expenses));
-
-        displayExpenses();
-
-        const updatedData = expenses.map(expense => ({
-            category: expense.category,
-            value: expense.budget
-        }));
-
-        update(updatedData);
-
-        editButton.textContent = "Edit";
-        doneEditing = false;
+    if (budgetElement) {
+        budgetElement.textContent = ` Budget: ${totalBudget}`;
     }
-});
 
+    if (spentElement) {
+        spentElement.textContent = ` Spent: ${totalSpent}`;
+    }
+}
 
 ////////////////////////////////////////////////////////////
 
+//change month tile based on selected month
+const monthTitle = document.getElementById("budget-month-title");
 
-const dropdownStart = document.querySelector<HTMLSelectElement>('#start');
-const dropdownEnd = document.querySelector<HTMLSelectElement>('#end');
+async function displayMonthTitle()
+{
+    if (!monthInput?.value) return;
 
-dropdownStart?.addEventListener("change", () => {
-    const selectedStart = dropdownStart.value;
-});
+    const [year, month] = monthInput.value.split("-");
 
-dropdownEnd?.addEventListener("change", () => {
-    const selectedEnd = dropdownEnd.value;
-});
+    const date = new Date(
+        Number(year),
+        Number(month) - 1
+    );
 
+    if (monthTitle) {
+        monthTitle.textContent =
+            date.toLocaleDateString("en-US", {
+                month: "long",
+                year: "numeric"
+            });
+    }
+
+    await loadMonthlyExpenses();
+}
+
+monthInput?.addEventListener("change", displayMonthTitle);
 
 
 ///////////////////////////////////////////////
 
+//initialize page
+async function init() {
+    if(!monthInput) return;
 
-const setBudgetList = document.getElementById("set-expense-list");
+    monthInput.value = new Date()
+        .toString()
+        .slice(0, 7);
 
-function displaySetExpenses() {
-
-    if (!setBudgetList) return;
-
-    setBudgetList.innerHTML = "";
-
-    expenses.forEach(expense => {
-
-        const setCategory = document.createElement("div");
-        setCategory.classList.add("set-expense-category");
-
-        setCategory.innerHTML = `
-            <div class="set-top">
-                <span>${expense.category}</span>
-                <span class="set-amount">${expense.budget}</span>
-            </div>
-        `;
-
-        setBudgetList.appendChild(setCategory);
-    });
+    await loadCategories();
+    await displayMonthTitle();
 }
 
-displaySetExpenses();
-
-
-///////////////////////////////////////////
-
-const editSetCategory = document.querySelector("#edit-set-category");
-
-let doneSetEditing =false;
-
-editSetCategory?.addEventListener("click", () => {
-
-    const amounts = document.querySelectorAll<HTMLElement>(".set-amount");
-
-    if (!doneSetEditing) {
-
-        amounts.forEach((amount, index) => {
-
-            const input = document.createElement("input");
-
-            input.type = "number";
-            input.value = String(expenses[index].budget);
-            input.classList.add("set-amount");
-
-            amount.replaceWith(input);
-        });
-
-        editSetCategory.textContent = "Save";
-        doneSetEditing = true;
-
-    } else {
-
-        const inputs = document.querySelectorAll<HTMLInputElement>(".set-amount");
-
-        inputs.forEach((input, index) => {
-
-            expenses[index].budget = Number(input.value);
-        });
-
-        localStorage.setItem("expenses", JSON.stringify(expenses));
-
-        displayExpenses();
-
-        const updatedData = expenses.map(expense => ({
-            category: expense.category,
-            value: expense.budget
-        }));
-
-        update(updatedData);
-
-        editSetCategory.textContent = "Edit";
-        doneSetEditing = false;
-    }
-});
-
-
-///////////////////////////////////////////
-
-
-const saveBudgetButton = document.getElementById("save-budget");
-
-saveBudgetButton?.addEventListener("click", () => {
-    if(!setBudgetList) return;
-
-    
-});
-
-
-
-///////////////////////////////////////////
-
-const addBudgetCategory = document.getElementById("set-add");
-
-addBudgetCategory?.addEventListener("click", () => {
-
-    const setCategory = document.createElement("div");
-    setCategory.classList.add("set-expense-category");
-
-    setCategory.innerHTML = `
-        <select class="category-select">
-            <option value="">--Choose a category--</option>
-            <option value="rent">rent</option>
-        </select>
-
-        <input
-            type="number"
-            class="new-category-budget"
-            placeholder="Budget"
-            min="0"
-        >
-    `
-
-    setBudgetList?.appendChild(setCategory);
-
-});
-
-////////////////////////////////////////////////////////////////
-
-const saveSetCategoryAmount = document.getElementById("save-category-budget");
-
-saveSetCategoryAmount?.addEventListener("click", () => {
-
-});
+init();
