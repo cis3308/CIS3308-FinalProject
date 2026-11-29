@@ -1,4 +1,3 @@
-
 import { supabase, logout } from "./src/supabaseClient";
 import {
     showTransactions,
@@ -19,9 +18,7 @@ type Transaction = {
 };
 
 async function renderIncomePage(): Promise<void> {
-
-    const { data: { user }, error: authError } =
-        await supabase.auth.getUser();
+    const { data: { user }, error: authError } = await supabase.auth.getUser();
 
     if (authError || !user) {
         window.location.href = "index.html";
@@ -37,27 +34,21 @@ async function renderIncomePage(): Promise<void> {
     ]);
 
     if (!rows) {
-        throw new Error("Could not load transactions.");
+        document.body.textContent = "Could not load transactions. Refresh to try again.";
+        return;
     }
 
     const categories = categoryData ?? [];
+    const categoryNames = new Map(categories.map(row => [row.c_id, row.category]));
 
-    const categoryNames = new Map(
-        categories.map(row => [row.c_id, row.category])
-    );
-
-    function toTransaction(
-        row: NonNullable<typeof rows>[number]
-    ): Transaction {
+    function toTransaction(row: NonNullable<typeof rows>[number]): Transaction {
         return {
             id: row.t_id,
             t_type: row.t_type ?? "",
             t_date: row.t_date ?? "",
             title: row.title ?? "",
             categoryID: row.c_id,
-            category: row.c_id === null
-                ? ""
-                : categoryNames.get(row.c_id) ?? "",
+            category: row.c_id === null ? "" : categoryNames.get(row.c_id) ?? "",
             amount: row.amount ?? 0,
             currency: row.currency ?? "",
             description: row.short_description ?? ""
@@ -69,17 +60,13 @@ async function renderIncomePage(): Promise<void> {
         .map(toTransaction);
 
     const annualBudget = budgets?.[0]?.annual_budget;
-
-    const monthlyBudgetJPY =
-        annualBudget == null ? null : annualBudget / 12;
-
+    const monthlyBudgetJPY = annualBudget == null ? null : annualBudget / 12;
     const yenPerDollar = 150;
 
     function getToday(): string {
         const today = new Date();
         const month = String(today.getMonth() + 1).padStart(2, "0");
         const day = String(today.getDate()).padStart(2, "0");
-
         return `${today.getFullYear()}-${month}-${day}`;
     }
 
@@ -87,7 +74,6 @@ async function renderIncomePage(): Promise<void> {
         const number = amount.toLocaleString("en-US", {
             maximumFractionDigits: currency === "JPY" ? 0 : 2
         });
-
         return `${number} ${currency}`;
     }
 
@@ -124,18 +110,16 @@ async function renderIncomePage(): Promise<void> {
 
     const accountPanel = document.createElement("div");
     accountPanel.className = "account-panel";
-    accountPanel.textContent = user.email || "Signed in";
+
+    const accountEmail = document.createElement("div");
+    accountEmail.textContent = user.email || "Signed in";
 
     const logoutButton = document.createElement("button");
     logoutButton.textContent = "Logout";
+    logoutButton.addEventListener("click", logout);
 
-    logoutButton.addEventListener("click", () => {
-        logout();
-    });
-
-    accountPanel.append(logoutButton);
+    accountPanel.append(accountEmail, logoutButton);
     accountMenu.append(accountLabel, accountPanel);
-
     navbar.append(homeLink, appTitle, accountMenu);
     header.append(navbar);
 
@@ -234,9 +218,7 @@ async function renderIncomePage(): Promise<void> {
     const tableHead = document.createElement("thead");
     const headingRow = document.createElement("tr");
 
-    for (const heading of [
-        "Date", "Title", "Category", "Amount", "Details"
-    ]) {
+    for (const heading of ["Date", "Title", "Category", "Amount", "Details"]) {
         const column = document.createElement("th");
         column.textContent = heading;
         headingRow.append(column);
@@ -246,7 +228,6 @@ async function renderIncomePage(): Promise<void> {
 
     tableHead.append(headingRow);
     table.append(tableHead, tableBody);
-
     recentSection.append(toolbar, table);
     main.append(monthControls, overview, recentSection);
 
@@ -259,7 +240,6 @@ async function renderIncomePage(): Promise<void> {
     const popupTitle = document.createElement("h2");
     popupTitle.id = "income-popup-title";
 
-    // Date
     const dateLabel = document.createElement("label");
     dateLabel.textContent = "Date";
 
@@ -267,10 +247,8 @@ async function renderIncomePage(): Promise<void> {
     dateInput.name = "date";
     dateInput.type = "date";
     dateInput.required = true;
-
     dateLabel.append(dateInput);
 
-    // Title
     const titleLabel = document.createElement("label");
     titleLabel.textContent = "Title";
 
@@ -280,13 +258,11 @@ async function renderIncomePage(): Promise<void> {
     titleInput.placeholder = "e.g. November salary";
     titleInput.required = true;
     titleInput.setAttribute("list", "income-titles");
-
     titleLabel.append(titleInput);
 
     const titleList = document.createElement("datalist");
     titleList.id = "income-titles";
 
-    // Category
     const categoryLabel = document.createElement("label");
     categoryLabel.textContent = "Category";
 
@@ -294,14 +270,10 @@ async function renderIncomePage(): Promise<void> {
     categorySelect.name = "category";
     categorySelect.required = true;
 
-    const defaultOption = new Option(
-        "Select category", "", true, true
-    );
-
+    const defaultOption = new Option("Select category", "", true, true);
     defaultOption.disabled = true;
     categorySelect.add(defaultOption);
 
-    // Load categories from backend
     for (const category of categories) {
         const name = category.category || String(category.c_id);
         const id = String(category.c_id);
@@ -312,7 +284,6 @@ async function renderIncomePage(): Promise<void> {
 
     categoryLabel.append(categorySelect);
 
-    // Amount
     const amountRow = document.createElement("div");
     amountRow.className = "popup-amount-row";
 
@@ -325,16 +296,13 @@ async function renderIncomePage(): Promise<void> {
     amountInput.inputMode = "numeric";
     amountInput.pattern = "0*[1-9][0-9]*";
     amountInput.required = true;
-
     amountLabel.append(amountInput);
 
-    // Currency
     const currencyLabel = document.createElement("label");
     currencyLabel.textContent = "Currency";
 
     const currencySelect = document.createElement("select");
     currencySelect.name = "currency";
-
     currencySelect.add(new Option("JPY (¥)", "JPY"));
     currencySelect.add(new Option("USD ($)", "USD"));
 
@@ -344,7 +312,6 @@ async function renderIncomePage(): Promise<void> {
     const convertedAmount = document.createElement("output");
     convertedAmount.id = "converted-amount";
 
-    // Description
     const descriptionLabel = document.createElement("label");
     descriptionLabel.textContent = "Description";
 
@@ -352,10 +319,8 @@ async function renderIncomePage(): Promise<void> {
     descriptionInput.name = "description";
     descriptionInput.rows = 3;
     descriptionInput.placeholder = "Add a note (optional)";
-
     descriptionLabel.append(descriptionInput);
 
-    // Popup buttons
     const popupActions = document.createElement("div");
     popupActions.className = "popup-actions";
 
@@ -368,42 +333,26 @@ async function renderIncomePage(): Promise<void> {
     saveButton.textContent = "Add";
 
     popupActions.append(cancelButton, saveButton);
-
     form.append(
-        popupTitle,
-        dateLabel,
-        titleLabel,
-        titleList,
-        categoryLabel,
-        amountRow,
-        convertedAmount,
-        descriptionLabel,
-        popupActions
+        popupTitle, dateLabel, titleLabel, titleList, categoryLabel,
+        amountRow, convertedAmount, descriptionLabel, popupActions
     );
-
     popup.append(form);
 
     function updateConversion(): void {
         const amount = Number(amountInput.value);
-
         convertedAmount.textContent = "";
 
-        if (!Number.isFinite(amount) || amount <= 0) {
-            return;
-        }
+        if (!Number.isFinite(amount) || amount <= 0) return;
 
         if (currencySelect.value === "JPY") {
-            convertedAmount.textContent =
-                "≈ " + formatAmount(amount / yenPerDollar, "USD");
+            convertedAmount.textContent = "≈ " + formatAmount(amount / yenPerDollar, "USD");
         } else {
-            convertedAmount.textContent =
-                "≈ " + formatAmount(amount * yenPerDollar, "JPY");
+            convertedAmount.textContent = "≈ " + formatAmount(amount * yenPerDollar, "JPY");
         }
     }
 
-    // Open popup
     function openPopup(item: Transaction | null): void {
-
         if (categories.length === 0) {
             alert("No categories found in the database.");
             return;
@@ -411,7 +360,6 @@ async function renderIncomePage(): Promise<void> {
 
         editingIncome = item;
         form.reset();
-
         titleList.replaceChildren();
 
         const titles = new Set<string>();
@@ -432,25 +380,16 @@ async function renderIncomePage(): Promise<void> {
 
             dateInput.value = item.t_date;
             titleInput.value = item.title;
-
-            categorySelect.value = item.categoryID === null
-                ? ""
-                : String(item.categoryID);
-
+            categorySelect.value = item.categoryID === null ? "" : String(item.categoryID);
             amountInput.value = String(item.amount);
             currencySelect.value = item.currency.trim().toUpperCase();
             descriptionInput.value = item.description;
-
         } else {
             popupTitle.textContent = "New Income";
             saveButton.textContent = "Add";
 
             const today = getToday();
-
-            dateInput.value = today.startsWith(selectedMonth)
-                ? today
-                : `${selectedMonth}-01`;
-
+            dateInput.value = today.startsWith(selectedMonth) ? today : `${selectedMonth}-01`;
             categorySelect.value = categoryFilter.value;
             currencySelect.value = "JPY";
         }
@@ -459,32 +398,23 @@ async function renderIncomePage(): Promise<void> {
         popup.showModal();
     }
 
-    // Render transactions
     function renderMonth(): void {
         const [year, month] = selectedMonth.split("-");
-
         monthLabel.textContent = `${month} / ${year}`;
-
         tableBody.replaceChildren();
 
         let totalIncomeJPY = 0;
         let totalExpenseJPY = 0;
 
         for (const item of transactions) {
-
-            if (item.t_date.slice(0, 7) !== selectedMonth) {
-                continue;
-            }
+            if (item.t_date.slice(0, 7) !== selectedMonth) continue;
 
             const currency = item.currency.trim().toUpperCase();
-
             let amountJPY = 0;
 
             if (currency === "JPY") {
                 amountJPY = item.amount;
-            }
-
-            if (currency === "USD") {
+            } else if (currency === "USD") {
                 amountJPY = item.amount * yenPerDollar;
             }
 
@@ -493,16 +423,11 @@ async function renderIncomePage(): Promise<void> {
                 continue;
             }
 
-            if (item.t_type !== "income") {
-                continue;
-            }
+            if (item.t_type !== "income") continue;
 
             totalIncomeJPY += amountJPY;
 
-            if (
-                categoryFilter.value &&
-                String(item.categoryID) !== categoryFilter.value
-            ) {
+            if (categoryFilter.value && String(item.categoryID) !== categoryFilter.value) {
                 continue;
             }
 
@@ -526,31 +451,18 @@ async function renderIncomePage(): Promise<void> {
             detailsButton.type = "button";
             detailsButton.className = "expense-details-button";
             detailsButton.textContent = "•••";
-
-            detailsButton.addEventListener("click", () => {
-                openPopup(item);
-            });
+            detailsButton.addEventListener("click", () => openPopup(item));
 
             detailsCell.append(detailsButton);
-
-            row.append(
-                dateCell,
-                titleCell,
-                categoryCell,
-                amountCell,
-                detailsCell
-            );
-
+            row.append(dateCell, titleCell, categoryCell, amountCell, detailsCell);
             tableBody.append(row);
         }
 
         if (tableBody.rows.length === 0) {
             const row = document.createElement("tr");
             const cell = document.createElement("td");
-
             cell.colSpan = 5;
             cell.textContent = "No income transactions for this month.";
-
             row.append(cell);
             tableBody.append(row);
         }
@@ -564,50 +476,34 @@ async function renderIncomePage(): Promise<void> {
             budgetUSD.textContent = "";
         } else {
             const remainingJPY = monthlyBudgetJPY - totalExpenseJPY;
-
-            budgetJPY.textContent =
-                formatAmount(remainingJPY, "JPY");
-
-            budgetUSD.textContent =
-                formatAmount(remainingJPY / yenPerDollar, "USD");
+            budgetJPY.textContent = formatAmount(remainingJPY, "JPY");
+            budgetUSD.textContent = formatAmount(remainingJPY / yenPerDollar, "USD");
         }
     }
 
-    // Change month
     function changeMonth(step: number): void {
         const [year, month] = selectedMonth.split("-").map(Number);
-
         const date = new Date(year, month - 1 + step, 1);
         const newMonth = String(date.getMonth() + 1).padStart(2, "0");
 
         selectedMonth = `${date.getFullYear()}-${newMonth}`;
-
         renderMonth();
     }
 
     previousMonth.addEventListener("click", () => changeMonth(-1));
     nextMonth.addEventListener("click", () => changeMonth(1));
-
     newButton.addEventListener("click", () => openPopup(null));
-
-    cancelButton.addEventListener("click", () => {
-        popup.close();
-    });
-
+    cancelButton.addEventListener("click", () => popup.close());
     categoryFilter.addEventListener("change", renderMonth);
     currencySelect.addEventListener("change", updateConversion);
     amountInput.addEventListener("input", updateConversion);
 
     popup.addEventListener("cancel", event => {
-        if (saveButton.disabled) {
-            event.preventDefault();
-        }
+        if (saveButton.disabled) event.preventDefault();
     });
 
-    // Save income to backend
     form.addEventListener("submit", async event => {
         event.preventDefault();
-
         if (saveButton.disabled) return;
 
         const title = titleInput.value.trim();
@@ -628,13 +524,11 @@ async function renderIncomePage(): Promise<void> {
             return;
         }
 
-        const category = Number(categorySelect.value);
-
         const fields = {
             t_date: dateInput.value,
-            title: title,
-            amount: amount,
-            c_id: category,
+            title,
+            amount,
+            c_id: Number(categorySelect.value),
             currency: currencySelect.value,
             short_description: descriptionInput.value.trim()
         };
@@ -643,10 +537,7 @@ async function renderIncomePage(): Promise<void> {
         cancelButton.disabled = true;
 
         try {
-
-            // Update existing income
             if (editingIncome) {
-
                 const { error } = await supabase
                     .from("transactions")
                     .update(fields)
@@ -656,13 +547,8 @@ async function renderIncomePage(): Promise<void> {
                     .select("t_id")
                     .single();
 
-                if (error) {
-                    throw error;
-                }
-
+                if (error) throw error;
             } else {
-
-                // Insert new income
                 const { error } = await supabase
                     .from("transactions")
                     .insert({
@@ -673,49 +559,34 @@ async function renderIncomePage(): Promise<void> {
                         f_id: null
                     });
 
-                if (error) {
-                    throw error;
-                }
+                if (error) throw error;
             }
 
-            // Reload transactions from backend
             const updatedRows = await showTransactions();
 
             if (!updatedRows) {
                 popup.close();
-                alert("Income saved, but transactions could not be reloaded. Refresh the page.");
+                alert("Income saved. Refresh the page to reload transactions.");
                 return;
             }
 
             transactions.length = 0;
-
             for (const row of updatedRows) {
                 if (row.u_id === userID) {
                     transactions.push(toTransaction(row));
                 }
             }
 
-            selectedMonth = dateInput.value.slice(0, 7);
-
+            selectedMonth = fields.t_date.slice(0, 7);
             categoryFilter.value = "";
-
             renderMonth();
             popup.close();
-
         } catch (error) {
-
-            console.error("Income save error:", error);
-
-            if (
-                error &&
-                typeof error === "object" &&
-                "message" in error
-            ) {
+            if (error && typeof error === "object" && "message" in error) {
                 alert(String(error.message));
             } else {
                 alert("Could not save income.");
             }
-
         } finally {
             saveButton.disabled = false;
             cancelButton.disabled = false;
@@ -723,17 +594,7 @@ async function renderIncomePage(): Promise<void> {
     });
 
     document.body.append(header, main, popup);
-
     renderMonth();
 }
 
-renderIncomePage().catch(error => {
-    console.error(error);
-
-    const message = document.createElement("p");
-
-    message.textContent =
-        error?.message || "Unable to load income.";
-
-    document.body.replaceChildren(message);
-});
+renderIncomePage();

@@ -1,18 +1,28 @@
-import data from "./transactions.json";
-import {logout} from './src/supabaseClient'
+import { logout, supabase } from "./src/supabaseClient";
+import { showTransactions, showCategories } from "./src/db/Queries";
+
 type Transaction = {
     t_date: string;
     t_type: string;
     title: string;
-    category?: string;
+    category: string;
     amount: number;
     currency: string;
-    description?: string;
+    description: string;
 };
 
-function renderMainPage(): void {
-    const transactions: Transaction[] = data.transactions; // call backend
-    const yenPerDollar = 150; // call backend
+async function renderMainPage(): Promise<void> {
+    const { data: { user }, error: authError } = await supabase.auth.getUser();
+
+    if (!user && (!authError || authError.name === "AuthSessionMissingError")) {
+        window.location.replace("./index.html");
+        return;
+    }
+
+    if (authError) throw authError;
+    if (!user) return;
+
+    const yenPerDollar = 150;
 
     // Navigation
     const header = document.createElement("header");
@@ -36,6 +46,7 @@ function renderMainPage(): void {
 
     appTitle.append(budgetingTab, splitTab);
 
+    // Account dropdown
     const accountMenu = document.createElement("details");
     accountMenu.className = "account";
 
@@ -44,12 +55,18 @@ function renderMainPage(): void {
 
     const accountPanel = document.createElement("div");
     accountPanel.className = "account-panel";
-    accountPanel.textContent = "Guest account";
-    const logout_btn=document.createElement('button')
-    logout_btn.textContent='logout'
-    logout_btn.onclick=logout
-    accountMenu.append(accountLabel, accountPanel,logout_btn);
-    navbar.append(homeLink, appTitle, accountMenu,logout_btn);
+
+    const accountEmail = document.createElement("div");
+    accountEmail.textContent = user.email || "Signed in";
+
+    const logoutButton = document.createElement("button");
+    logoutButton.type = "button";
+    logoutButton.textContent = "Logout";
+    logoutButton.addEventListener("click", logout);
+
+    accountPanel.append(accountEmail, logoutButton);
+    accountMenu.append(accountLabel, accountPanel);
+    navbar.append(homeLink, appTitle, accountMenu);
     header.append(navbar);
 
     // Monthly Budget
@@ -73,22 +90,22 @@ function renderMainPage(): void {
     const budgetLinks = document.createElement("nav");
     budgetLinks.className = "budget-links";
 
-    const income_link = document.createElement("a");
-    income_link.className = "budget-link";
-    income_link.textContent = "Income";
-    income_link.href = "incomepage.html";
+    const incomeLink = document.createElement("a");
+    incomeLink.className = "budget-link";
+    incomeLink.textContent = "Income";
+    incomeLink.href = "incomepage.html";
 
-    const expense_link = document.createElement("a");
-    expense_link.className = "budget-link";
-    expense_link.textContent = "Expense";
-    expense_link.href = "expensepage.html";
+    const expenseLink = document.createElement("a");
+    expenseLink.className = "budget-link";
+    expenseLink.textContent = "Expense";
+    expenseLink.href = "expensepage.html";
 
-    const budget_link = document.createElement("a");
-    budget_link.className = "budget-link";
-    budget_link.textContent = "Budget";
-    budget_link.href = "budgetpage.html";
+    const budgetLink = document.createElement("a");
+    budgetLink.className = "budget-link";
+    budgetLink.textContent = "Budget";
+    budgetLink.href = "budgetpage.html";
 
-    budgetLinks.append(income_link, expense_link, budget_link);
+    budgetLinks.append(incomeLink, expenseLink, budgetLink);
     overview.append(monthlyBudget, budgetLinks);
 
     // Recent Transactions
@@ -118,6 +135,15 @@ function renderMainPage(): void {
     table.append(tableHead, tableBody);
     recentSection.append(transactionsTitle, table);
 
+    function showTableMessage(message: string): void {
+        const row = document.createElement("tr");
+        const cell = document.createElement("td");
+        cell.colSpan = 5;
+        cell.textContent = message;
+        row.append(cell);
+        tableBody.replaceChildren(row);
+    }
+
     // Details popup
     const popup = document.createElement("dialog");
     popup.className = "transaction-popup";
@@ -141,10 +167,8 @@ function renderMainPage(): void {
 
     function addDetail(label: string, value: string): void {
         const line = document.createElement("p");
-
         const name = document.createElement("strong");
         name.textContent = `${label}: `;
-
         line.append(name, value);
         detailList.append(line);
     }
@@ -158,7 +182,7 @@ function renderMainPage(): void {
     }
 
     function openDetails(transaction: Transaction): void {
-        const currency = transaction.currency.trim().toUpperCase();
+        const currency = transaction.currency;
 
         popupTitle.textContent = transaction.t_type === "income"
             ? "Income Details"
@@ -168,7 +192,7 @@ function renderMainPage(): void {
 
         addDetail("Date", transaction.t_date);
         addDetail("Title", transaction.title);
-        addDetail("Category", transaction.category || "");
+        addDetail("Category", transaction.category);
         addDetail("Amount", formatAmount(transaction.amount, currency));
 
         if (currency === "JPY") {
@@ -177,58 +201,89 @@ function renderMainPage(): void {
             addDetail("In JPY", formatAmount(transaction.amount * yenPerDollar, "JPY"));
         }
 
-        addDetail("Description", transaction.description || "");
+        addDetail("Description", transaction.description);
         popup.showModal();
-    }
-
-    // Four most recent transactions
-    const recentTransactions = [...transactions]
-        .sort((a, b) => b.t_date.localeCompare(a.t_date))
-        .slice(0, 4);
-
-    for (const transaction of recentTransactions) {
-        const row = document.createElement("tr");
-
-        const dateCell = document.createElement("td");
-        dateCell.textContent = transaction.t_date;
-
-        const titleCell = document.createElement("td");
-        titleCell.textContent = transaction.title;
-
-        const categoryCell = document.createElement("td");
-        categoryCell.textContent = transaction.category || "";
-
-        const amountCell = document.createElement("td");
-        const currency = transaction.currency.trim().toUpperCase();
-        amountCell.textContent = formatAmount(transaction.amount, currency);
-
-        const detailsCell = document.createElement("td");
-
-        const detailsButton = document.createElement("button");
-        detailsButton.type = "button";
-        detailsButton.className = "expense-details-button";
-        detailsButton.textContent = "•••";
-        detailsButton.setAttribute("aria-label", `Details for ${transaction.title}`);
-        detailsButton.addEventListener("click", () => openDetails(transaction));
-
-        detailsCell.append(detailsButton);
-        row.append(dateCell, titleCell, categoryCell, amountCell, detailsCell);
-        tableBody.append(row);
-    }
-
-    if (recentTransactions.length === 0) {
-        const row = document.createElement("tr");
-        const cell = document.createElement("td");
-
-        cell.colSpan = 5;
-        cell.textContent = "No transactions yet.";
-
-        row.append(cell);
-        tableBody.append(row);
     }
 
     main.append(overview, recentSection);
     document.body.append(header, main, popup);
+    showTableMessage("Loading transactions...");
+
+    // Load the user's four most recent transactions from Supabase.
+    try {
+        const [rows, categories] = await Promise.all([
+            showTransactions(),
+            showCategories()
+        ]);
+
+        if (!rows) {
+            showTableMessage("Could not load transactions. Refresh to try again.");
+            return;
+        }
+
+        const categoryNames = new Map(
+            (categories ?? []).map(category => [category.c_id, category.category])
+        );
+
+        const recentRows = rows
+            .filter(row => row.u_id === user.id)
+            .sort((a, b) =>
+                (b.t_date ?? "").localeCompare(a.t_date ?? "") || b.t_id - a.t_id
+            )
+            .slice(0, 4);
+
+        if (recentRows.length === 0) {
+            showTableMessage("No transactions yet.");
+            return;
+        }
+
+        tableBody.replaceChildren();
+
+        for (const row of recentRows) {
+            const transaction: Transaction = {
+                t_date: row.t_date ?? "",
+                t_type: row.t_type ?? "",
+                title: row.title ?? "",
+                category: row.c_id === null ? "" : categoryNames.get(row.c_id) ?? "",
+                amount: row.amount ?? 0,
+                currency: (row.currency ?? "").trim().toUpperCase(),
+                description: row.short_description ?? ""
+            };
+
+            const tableRow = document.createElement("tr");
+
+            for (const value of [
+                transaction.t_date,
+                transaction.title,
+                transaction.category,
+                formatAmount(transaction.amount, transaction.currency)
+            ]) {
+                const cell = document.createElement("td");
+                cell.textContent = value;
+                tableRow.append(cell);
+            }
+
+            const detailsCell = document.createElement("td");
+            const detailsButton = document.createElement("button");
+            detailsButton.type = "button";
+            detailsButton.className = "expense-details-button";
+            detailsButton.textContent = "•••";
+            detailsButton.setAttribute("aria-label", `Details for ${transaction.title}`);
+            detailsButton.addEventListener("click", () => openDetails(transaction));
+
+            detailsCell.append(detailsButton);
+            tableRow.append(detailsCell);
+            tableBody.append(tableRow);
+        }
+    } catch (error) {
+        console.error(error);
+        showTableMessage("Could not load transactions. Refresh to try again.");
+    }
 }
 
-renderMainPage();
+renderMainPage().catch(error => {
+    console.error(error);
+    const message = document.createElement("p");
+    message.textContent = "Could not check your login. Refresh to try again.";
+    document.body.append(message);
+});

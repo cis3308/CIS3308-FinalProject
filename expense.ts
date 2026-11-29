@@ -1,29 +1,39 @@
-import data from "./transactions.json";
-import {logout} from './src/supabaseClient'
+import { logout, supabase } from "./src/supabaseClient";
+import { showExpenses, showCategories, showAnnualBudget } from "./src/db/Queries";
 
-type Expense = {
-    id?: string | number;
-    t_date: string;
-    title: string;
-    category?: string;
-    amount: number;
-    currency: string;
-    description?: string;
-};
+type Expense = NonNullable<Awaited<ReturnType<typeof showExpenses>>>[number];
 
-function renderExpensePage(): void {
-    // call backend
-    const expenses: Expense[] = data.transactions.filter(item => item.t_type === "expense");
+async function renderExpensePage(): Promise<void> {
+    const { data: { user } } = await supabase.auth.getUser();
 
-    const categories: string[] = []; // call backend
-    const monthlyBudgetJPY = 10_000_000; // call backend
-    const yenPerDollar = 150; // call backend
+    if (!user) {
+        window.location.replace("./index.html");
+        return;
+    }
+
+    const userID = user.id;
+
+    const [rows, categories, budgets] = await Promise.all([
+        showExpenses(),
+        showCategories(),
+        showAnnualBudget()
+    ]);
+
+    if (!rows || !categories || !budgets) {
+        document.body.textContent = "Could not load expenses. Refresh to try again.";
+        return;
+    }
+
+    const expenses = rows.filter(row => row.u_id === userID);
+    const categoryNames = new Map(categories.map(row => [row.c_id, row.category]));
+    const annualBudget = budgets[0]?.annual_budget;
+    const monthlyBudgetJPY = annualBudget == null ? null : annualBudget / 12;
+    const yenPerDollar = 150;
 
     function getToday(): string {
         const today = new Date();
         const month = String(today.getMonth() + 1).padStart(2, "0");
         const day = String(today.getDate()).padStart(2, "0");
-
         return `${today.getFullYear()}-${month}-${day}`;
     }
 
@@ -31,7 +41,6 @@ function renderExpensePage(): void {
         const number = amount.toLocaleString("en-US", {
             maximumFractionDigits: currency === "JPY" ? 0 : 2
         });
-
         return `${number} ${currency}`;
     }
 
@@ -68,12 +77,17 @@ function renderExpensePage(): void {
 
     const accountPanel = document.createElement("div");
     accountPanel.className = "account-panel";
-    accountPanel.textContent = "Guest account";
-    const logout_btn=document.createElement('button')
-    logout_btn.textContent='logout'
-    logout_btn.onclick=logout
-    accountMenu.append(accountLabel, accountPanel,logout_btn);
-    navbar.append(homeLink, appTitle, accountMenu,logout_btn);
+
+    const accountEmail = document.createElement("div");
+    accountEmail.textContent = user.email || "Signed in";
+
+    const logoutButton = document.createElement("button");
+    logoutButton.textContent = "Logout";
+    logoutButton.addEventListener("click", logout);
+
+    accountPanel.append(accountEmail, logoutButton);
+    accountMenu.append(accountLabel, accountPanel);
+    navbar.append(homeLink, appTitle, accountMenu);
     header.append(navbar);
 
     // Month
@@ -173,7 +187,7 @@ function renderExpensePage(): void {
 
     toolbar.append(titleFilter, categoryFilter, sortSelect, newButton);
 
-    // Expense table
+    // Table
     const table = document.createElement("table");
     table.className = "expense-table";
     table.setAttribute("aria-label", "Expense transactions");
@@ -238,8 +252,11 @@ function renderExpensePage(): void {
     categoryLabel.append(categorySelect);
 
     for (const category of categories) {
-        categoryFilter.add(new Option(category, category));
-        categorySelect.add(new Option(category, category));
+        const name = category.category || String(category.c_id);
+        const id = String(category.c_id);
+
+        categoryFilter.add(new Option(name, id));
+        categorySelect.add(new Option(name, id));
     }
 
     const amountRow = document.createElement("div");
@@ -264,8 +281,8 @@ function renderExpensePage(): void {
     currencySelect.name = "currency";
     currencySelect.add(new Option("JPY (¥)", "JPY"));
     currencySelect.add(new Option("USD ($)", "USD"));
-    currencyLabel.append(currencySelect);
 
+    currencyLabel.append(currencySelect);
     amountRow.append(amountLabel, currencyLabel);
 
     const convertedAmount = document.createElement("output");
@@ -293,17 +310,9 @@ function renderExpensePage(): void {
 
     popupActions.append(cancelButton, saveButton);
     form.append(
-        popupTitle,
-        dateLabel,
-        titleLabel,
-        titleSuggestions,
-        categoryLabel,
-        amountRow,
-        convertedAmount,
-        descriptionLabel,
-        popupActions
+        popupTitle, dateLabel, titleLabel, titleSuggestions, categoryLabel,
+        amountRow, convertedAmount, descriptionLabel, popupActions
     );
-
     popup.append(form);
 
     function updateConversion(): void {
@@ -323,45 +332,42 @@ function renderExpensePage(): void {
         editingExpense = expense;
         form.reset();
         amountInput.setCustomValidity("");
-
         titleSuggestions.replaceChildren();
+
         const titles = new Set<string>();
 
         for (const item of expenses) {
-            titles.add(item.title.trim());
+            if (item.title) titles.add(item.title.trim());
         }
 
-        titles.forEach(title => titleSuggestions.append(new Option(title, title)));
+        for (const title of titles) {
+            titleSuggestions.append(new Option(title, title));
+        }
 
         if (expense) {
             popupTitle.textContent = "Expense Details";
             saveButton.textContent = "Save Changes";
 
-            dateInput.value = expense.t_date;
-            titleInput.value = expense.title.trim();
-            amountInput.value = String(expense.amount);
-            descriptionInput.value = expense.description || "";
+            dateInput.value = expense.t_date ?? "";
+            titleInput.value = (expense.title ?? "").trim();
+            amountInput.value = String(expense.amount ?? "");
+            descriptionInput.value = expense.short_description ?? "";
 
-            const currency = expense.currency.trim().toUpperCase();
+            const currency = (expense.currency ?? "").trim().toUpperCase();
             currencySelect.value = currency;
 
-            if (!currencySelect.value) {
+            if (!currencySelect.value && currency) {
                 currencySelect.add(new Option(currency, currency));
                 currencySelect.value = currency;
             }
 
-            if (expense.category && categories.includes(expense.category)) {
-                categorySelect.value = expense.category;
-            }
+            categorySelect.value = expense.c_id === null ? "" : String(expense.c_id);
         } else {
             popupTitle.textContent = "New Expense";
             saveButton.textContent = "Add";
 
             const today = getToday();
-            dateInput.value = today.startsWith(selectedMonth)
-                ? today
-                : `${selectedMonth}-01`;
-
+            dateInput.value = today.startsWith(selectedMonth) ? today : `${selectedMonth}-01`;
             categorySelect.value = categoryFilter.value;
             currencySelect.value = "JPY";
         }
@@ -378,19 +384,19 @@ function renderExpensePage(): void {
 
         let totalJPY = 0;
 
-        // call backend
         for (const expense of expenses) {
-            if (expense.t_date.slice(0, 7) !== selectedMonth) continue;
+            if (expense.t_date?.slice(0, 7) !== selectedMonth) continue;
 
-            const currency = expense.currency.trim().toUpperCase();
+            const currency = (expense.currency ?? "").trim().toUpperCase();
+            const amount = expense.amount ?? 0;
 
             if (currency === "JPY") {
-                totalJPY += expense.amount;
+                totalJPY += amount;
             } else if (currency === "USD") {
-                totalJPY += expense.amount * yenPerDollar;
+                totalJPY += amount * yenPerDollar;
             }
 
-            if (categoryFilter.value && expense.category !== categoryFilter.value) {
+            if (categoryFilter.value && String(expense.c_id) !== categoryFilter.value) {
                 continue;
             }
 
@@ -400,13 +406,14 @@ function renderExpensePage(): void {
             dateCell.textContent = expense.t_date;
 
             const titleCell = document.createElement("td");
-            titleCell.textContent = expense.title.trim();
+            titleCell.textContent = (expense.title ?? "").trim();
 
             const categoryCell = document.createElement("td");
-            categoryCell.textContent = expense.category || "";
+            categoryCell.textContent =
+                expense.c_id === null ? "" : categoryNames.get(expense.c_id) ?? "";
 
             const amountCell = document.createElement("td");
-            amountCell.textContent = formatAmount(expense.amount, currency);
+            amountCell.textContent = formatAmount(amount, currency);
 
             const detailsCell = document.createElement("td");
 
@@ -414,7 +421,7 @@ function renderExpensePage(): void {
             detailsButton.type = "button";
             detailsButton.className = "expense-details-button";
             detailsButton.textContent = "•••";
-            detailsButton.setAttribute("aria-label", `Details for ${expense.title}`);
+            detailsButton.setAttribute("aria-label", `Details for ${expense.title ?? ""}`);
             detailsButton.addEventListener("click", () => openPopup(expense));
 
             detailsCell.append(detailsButton);
@@ -439,9 +446,14 @@ function renderExpensePage(): void {
         const spentUSD = formatAmount(totalJPY / yenPerDollar, "USD");
         expenseTotal.textContent = `Expense: ${spentJPY} / ${spentUSD}`;
 
-        const remainingJPY = monthlyBudgetJPY - totalJPY;
-        budgetJPY.textContent = formatAmount(remainingJPY, "JPY");
-        budgetUSD.textContent = formatAmount(remainingJPY / yenPerDollar, "USD");
+        if (monthlyBudgetJPY === null) {
+            budgetJPY.textContent = "Budget not set";
+            budgetUSD.textContent = "";
+        } else {
+            const remainingJPY = monthlyBudgetJPY - totalJPY;
+            budgetJPY.textContent = formatAmount(remainingJPY, "JPY");
+            budgetUSD.textContent = formatAmount(remainingJPY / yenPerDollar, "USD");
+        }
     }
 
     function changeMonth(step: number): void {
@@ -465,8 +477,13 @@ function renderExpensePage(): void {
         updateConversion();
     });
 
-    form.addEventListener("submit", event => {
+    popup.addEventListener("cancel", event => {
+        if (saveButton.disabled) event.preventDefault();
+    });
+
+    form.addEventListener("submit", async event => {
         event.preventDefault();
+        if (saveButton.disabled) return;
 
         const title = titleInput.value.trim();
         const amount = Number(amountInput.value);
@@ -483,29 +500,48 @@ function renderExpensePage(): void {
             return;
         }
 
-        const values: Expense = {
+        const fields = {
             t_date: dateInput.value,
             title,
             amount,
+            c_id: categorySelect.value ? Number(categorySelect.value) : null,
             currency: currencySelect.value,
-            description: descriptionInput.value.trim()
+            short_description: descriptionInput.value.trim()
         };
 
-        if (categorySelect.value) {
-            values.category = categorySelect.value;
-        }
+        saveButton.disabled = true;
+        cancelButton.disabled = true;
 
-        if (editingExpense) {
-            // call backend
-            Object.assign(editingExpense, values);
-        } else {
-            // call backend
-            expenses.unshift(values);
-        }
+        try {
+            const table = supabase.from("transactions");
 
-        selectedMonth = values.t_date.slice(0, 7);
-        renderMonth();
-        popup.close();
+            const query = editingExpense
+                ? table.update(fields)
+                    .eq("t_id", editingExpense.t_id)
+                    .eq("u_id", userID)
+                    .eq("t_type", "expense")
+                : table.insert({ ...fields, u_id: userID, t_type: "expense" });
+
+            const { data: saved, error } = await query.select().single();
+
+            if (error) {
+                alert(error.message);
+                return;
+            }
+
+            if (editingExpense) {
+                Object.assign(editingExpense, saved);
+            } else {
+                expenses.unshift(saved);
+            }
+
+            selectedMonth = fields.t_date.slice(0, 7);
+            renderMonth();
+            popup.close();
+        } finally {
+            saveButton.disabled = false;
+            cancelButton.disabled = false;
+        }
     });
 
     document.body.append(header, main, popup);
