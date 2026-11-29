@@ -33,6 +33,23 @@ export async function login(client:SupabaseClient<Database>){
 }
 export const show_logged_in=(authstate:LoggedIn)=>{
 	console.log(authstate.kind)
+	helper()
+}
+export async function helper(){
+	const {data}=await supabase.auth.getSession()
+	if(data!==null){
+		if(data.session!==null){
+			const {data:user_data,error:user_error}=await supabase.from('userprofile').select().eq('u_id',data.session.user.id)
+			if(user_data?.length===0&&user_error===null){
+				const {error}=await supabase.from('userprofile').insert({'u_id':data.session.user.id})
+				if(error!==null)console.error(error)
+			}
+			const {data:balance_data,error:balance_error}=await supabase.from('balance').select().eq('account_id',data.session.user.id)
+			if(balance_data?.length===0&&balance_error===null){
+				await supabase.from('balance').insert({'account_id':data.session.user.id,'annual_budget':0,'total_balance':0})
+			}
+		}
+	}
 }
 export const show_logged_out=(authstate:LoggedOut)=>{
 	console.log(authstate.kind)
