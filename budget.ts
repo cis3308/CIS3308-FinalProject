@@ -36,7 +36,7 @@ const categoryDropdown = document.querySelector<HTMLSelectElement>("#category-na
 const currencyDropdown = document.querySelector<HTMLSelectElement>("#category-currency");
 const budgetInput = document.querySelector<HTMLInputElement>("#category-limit");
 
-const color = d3.scaleOrdinal(d3.schemeTableau10);
+//const color = d3.scaleOrdinal(d3.schemeTableau10);
 
 //create category dropdown
 async function loadCategories()
@@ -145,7 +145,7 @@ async function loadMonthlyExpenses() {
 
     displayExpenses();
     //updatePieChart();
-    updateTotals();
+    //updateTotals();
 }
 
 
@@ -237,8 +237,8 @@ function displayExpenses() {
 
         const top = document.createElement("div");
         top.classList.add("top");
-        
-        
+
+
         const canvas = document.createElement("canvas") as HTMLCanvasElement
         const ctx = canvas.getContext("2d")!;
 
@@ -247,7 +247,7 @@ function displayExpenses() {
 
         ctx.beginPath();
         ctx.arc(10, 10, 5, 0, Math.PI * 2);
-        ctx.fillStyle = color(expense.category);
+        //ctx.fillStyle = color(expense.category);
         ctx.fill();
 
 
@@ -319,14 +319,14 @@ editButton?.addEventListener("click", () => {
         saveMonthBudgets();
         displayExpenses();
         //updatePieChart();
-        updateTotals();
+        //updateTotals();
 
         editButton.textContent = "Edit";
 
         doneEditing = false;
     }
 });
-
+/*
 ///////////////////////////////////////////////
 //Budget Pie Chart
 interface ChartData {
@@ -426,7 +426,7 @@ monthInput?.addEventListener("change", displayMonthTitle);
 
 
 ///////////////////////////////////////////////
-
+*/
 //initialize page
 async function init() {
     if(!monthInput) return;
@@ -434,10 +434,10 @@ async function init() {
     //set the start month budget to the current month
     const date = new Date();
 
-    monthInput.value = `${date.getFullYear()}-${String(date.getMonth() + 1).padStart(2, "0")}`  
+    monthInput.value = `${date.getFullYear()}-${String(date.getMonth() + 1).padStart(2, "0")}`
 
     await loadCategories();
-    await displayMonthTitle();
+    //await displayMonthTitle();
 }
 
 init();
