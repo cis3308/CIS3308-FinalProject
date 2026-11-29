@@ -118,4 +118,4 @@ $$;
 -- trigger the function every time a user is created
 create trigger on_auth_user_created_balance
   after insert on auth.users
-  for each row execute procedure public.userBalanceAdd();
+  for each row execute procedure public.userBalanceAdd(); 
