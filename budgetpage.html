@@ -1,0 +1,105 @@
+
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <script src="https://d3js.org/d3.v7.min.js"></script>
+    <link rel="stylesheet" href= "./style.css">
+    <link rel="stylesheet" href= "./BudgetStyle.css">
+    <title>Budget</title>
+  </head>
+
+  <body>
+    <header>
+        <nav>
+            <a class="brand" href="mainpage.html">
+                Budgeting
+            </a>
+            <span class="app-title">
+                <span>Budgeting</span>
+                <span>Split</span>
+            </span>
+            <details class="account">
+                <summary>Account</summary>
+                <div class="account-panel">
+                    guest account
+                </div>
+            </details>
+        </nav>
+    </header>
+
+    <div class="budget-page">
+        <div class="pie-chart">
+            <div class="title">
+                <h1 id="month-title">January</h1>
+            </div>
+
+            <div class="date-range">
+                <label for="selected-month">Select Month:</label>
+                <input
+                    type="month"
+                    id="selected-month"
+                />
+            </div>
+
+            <div id="pie-chart-container"></div>
+
+            <div id="total-budget">
+                Budget: 0
+            </div>
+            <div id="total-spent">
+                Spent: 0
+            </div>
+
+        </div>
+
+        <div class="budget">
+            <div class="title">
+                <h2>Categories</h2>
+            </div>
+            <div class="budget-list">
+                <div class="budget-buttons">
+                    <button id="add">+ add category</button>
+                    <button id="edit">Edit</button>
+                </div>
+                <div id="expense-list"></div>
+             </div>
+        </div>
+    </div>
+
+    <div id="category-popup-container" class="hidden">
+        <div class="category-popup">
+            <div class="popup-content">
+                <button id="cancel">x</button>
+                <h2>Add Category</h2>
+                <label for="category-name">Category Name</label>
+
+                <select id="category-name">
+                    <option value="">
+                        -- Select Category --
+                    </option>
+                </select>
+                <label for="category-currency">
+                    Currency
+                </label>
+
+                <select id="category-currency">
+                    <option value="JPY">JPY ¥</option>
+                    <option value="USD">USD $</option>
+                </select>
+
+                <label for="category-limit">Budget Amount</label>
+                <input
+                    id="category-limit"
+                    type="number"
+                    min="0"
+                    placeholder="Enter budget"/>
+
+                <button id="add-new">Add</button>
+            </div>
+        </div>
+    </div>
+
+
+        <script type="module" src="./budget.ts"></script>
+    </body>
+</html>

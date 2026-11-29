@@ -12,7 +12,25 @@ export  const showEventEntries = async() =>{
 
 export  const showTransactions = async() =>{
   const{data} = await supabase.from('transactions')
-  .select('*').order('T_Date', { ascending: false });
+  .select('*').order('t_date', { ascending: false });
+  return data;
+};
+
+export  const showExpenses = async() =>{
+  const{data} = await supabase.from('transactions')
+  .select('*').order('t_date', { ascending: false }).eq('t_type', 'expense');
+  return data;
+};
+
+export  const showIncome = async() =>{
+  const{data} = await supabase.from('transactions')
+  .select('*').order('t_date', { ascending: false }).eq('t_type', 'income');
+  return data;
+};
+
+export  const showTranasactionTypes = async() =>{
+  const{data} = await supabase.from('transactions')
+  .select('t_type');
   return data;
 };
 
@@ -27,7 +45,7 @@ export  const showTransactionAmount = async() =>{
 
 export  const showAnnualBudget = async() =>{
   const{data} = await supabase.from('balance')
-  .select('Annual_Budget');
+  .select('annual_budget');
   return data;
 };
 
@@ -45,8 +63,8 @@ export  const showFriendsList = async() =>{
 };
 
 export const showFriendID = async(friendFName: string, friendLName: string) =>{
-  const{data} = await supabase.from("userprofile").select("u_id").eq("first_name", friendFName)
-  .eq("last_name", friendLName);
+  const{data} = await supabase.from('userprofile').select('u_id').eq('first_name', friendFName)
+  .eq('last_name', friendLName);
   return data;
 }
 
@@ -63,7 +81,7 @@ export const showTotalEventExpenses = async(event: number) =>{
 
 export const showMonthlyExpenses = async(start_date: string, end_date: string) =>{
   const{data} = await supabase.from('transactions')
-  .select('*').lte("t_date", end_date).gte("t_date", start_date)
+  .select('*').lte('t_date', end_date).gte('t_date', start_date)
   //.is('f_id', null)
   return data;
 };
@@ -94,7 +112,7 @@ export  const showCategories = async() =>{
 
 export  const showCategoryTransactions = async(category: number) =>{
   const{data} = await supabase.from('transactions')
-  .select('*').order('T_Date', { ascending: false }).eq('c_id', category);
+  .select('*').order('t_date', { ascending: false }).eq('c_id', category);
   return data;
 };
 
@@ -106,7 +124,7 @@ export const showMonthlyTotal = async(start_date: string, end_date: string) =>{
 
 export const filterByEvent = async(e_id: number) =>{
   const{data} = await supabase.from('transactions')
-  .select('*').eq("e_id", e_id);
+  .select('*').eq('e_id', e_id);
   return data;
 };
 
@@ -138,6 +156,7 @@ export  const updatePayment = async(payment: number, transactionID: number, tran
   await supabase.rpc('updatebalance', {updateamount: payment, userid: transactionOwner});
 };
 
+// you need to account for the exchange rate (*1.5) before insertion 
 export const updateBalance = async(amount: number, userID: string) =>{
   await supabase.rpc('updatebalance', {updateamount: amount, userid: userID}); 
 };
@@ -168,13 +187,16 @@ export const newTransaction = async(amount: number, category: number, currency: 
   }
 };
 
-export const createBalance = async(UserID: string, 
-  annualBudget: number, initializeBalance: number) =>{
+export const createBalance = async(annualBudget: number, initializeBalance: number) =>{
+  //https://supabase.com/docs/reference/javascript/auth-getuseridentities
   try{ 
-    let { data: balance } = await supabase
-    .from('balance').insert({account_id: UserID, 
+    const { data: { user }, error: error3 } = await supabase.auth.getUser()
+    if(user == null){throw(error3)};
+
+    const { data: balance } = await supabase
+    .from('balance').update({ 
       annual_budget: annualBudget, 
-      total_balance: initializeBalance}).select();
+      total_balance: initializeBalance}).eq('account_id', user.id);
   
     if(balance){console.log(balance)}
     return balance;
@@ -185,8 +207,10 @@ export const createBalance = async(UserID: string,
 };
 
 export const addFriend = async(userID: string, friendID: string) =>{
-  await supabase.from("friends_list").insert({u_id: userID, f_id: friendID});
+  await supabase.from('friends_list').insert({u_id: userID, f_id: friendID});
 }
+
+export const transactions = await showTransactions();
 
 //TODO create function to add expose logged user's first and last name 
 // (useful for search)

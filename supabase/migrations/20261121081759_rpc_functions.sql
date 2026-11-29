@@ -82,15 +82,40 @@ $$;
 
 -- inserts a row into public.profiles
 -- https://supabase.com/docs/guides/auth/managing-user-data
--- create function userProfileAdd()
--- returns trigger
--- language plpgsql
--- security definer set search_path = ''
--- as $$
--- begin
---   insert into userProfile
---   (U_ID, first_name, last_name)
---   values (new.id, new.raw_user_meta_data ->> 'first_name', new.raw_user_meta_data ->> 'last_name');
---   return new;
--- end;
--- $$;
+-- Github only provides username, for now the username will be inserted in first_name
+
+create function userProfileAdd()
+returns trigger
+language plpgsql
+security definer set search_path = ''
+as $$
+begin
+  insert into userProfile
+  (U_ID, first_name)
+  values (new.id, new.raw_user_meta_data ->> 'user_name');
+  return new;
+end;
+$$;
+
+-- trigger the function every time a user is created
+create trigger on_auth_user_created
+  after insert on auth.users
+  for each row execute procedure public.userProfileAdd();
+
+create function userBalanceAdd()
+returns trigger
+language plpgsql
+security definer set search_path = ''
+as $$
+begin
+  insert into balance
+  (account_ID, Annual_Budget, Total_balance)
+  values (new.id, 0.00, 0.00);
+  return new;
+end;
+$$;
+
+-- trigger the function every time a user is created
+create trigger on_auth_user_created_balance
+  after insert on auth.users
+  for each row execute procedure public.userBalanceAdd(); 

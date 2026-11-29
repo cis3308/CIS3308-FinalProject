@@ -3,9 +3,11 @@
     "target": "es2023",
     "module": "esnext",
     "lib": ["ES2023", "DOM"],
-    "types": ["vite/client"],
+    "types": ["vite/client","node"],
     "allowArbitraryExtensions": true,
     "skipLibCheck": true,
+    "resolveJsonModule": true,
+    "esModuleInterop": true,
 
     /* Bundler mode */
     "moduleResolution": "bundler",
@@ -20,5 +22,5 @@
     "erasableSyntaxOnly": true,
     "noFallthroughCasesInSwitch": true
   },
-  "include": ["src", "types/database.types.ts","types"]
+  "include": ["src", "types/database.types.ts","types","expense.ts","functions.ts","income.ts","login.ts","mainpage.ts","spendingpie.ts","budget.ts"]
 }

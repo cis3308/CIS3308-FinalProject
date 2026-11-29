@@ -1,7 +1,7 @@
 import data from "./transactions.json";
 import * as Q from "./src/db/Queries";
 import *  as T from "./types/database.types";
-
+import {logout} from './src/supabaseClient'
 type Transaction = {
     t_date: string;
     t_type: string;
@@ -14,13 +14,14 @@ type Transaction = {
 
 console.log("mainpage.ts is working wow top layer");
 
-function renderMainPage(): void {
+async function renderMainPage(): Promise<void> {
     console.log("mainpage.ts is working wow func layer");
     // const transactions: Transaction[] = data.transactions; // call backend
-    const transactions = async() =>
-    {
-        Q.showTransactions();
-    }
+    // const transactions = async() =>
+    // {
+    //     Q.showTransactions();
+    // }
+    const transactions = await Q.showTransactions();
     // const transactions: Promise<Transaction> = Q.showTransactions;
     const yenPerDollar = 150; // call backend
 
@@ -55,9 +56,11 @@ function renderMainPage(): void {
     const accountPanel = document.createElement("div");
     accountPanel.className = "account-panel";
     accountPanel.textContent = "Guest account";
-
-    accountMenu.append(accountLabel, accountPanel);
-    navbar.append(homeLink, appTitle, accountMenu);
+    const logout_btn=document.createElement('button')
+    logout_btn.textContent='logout'
+    logout_btn.onclick=logout
+    accountMenu.append(accountLabel, accountPanel,logout_btn);
+    navbar.append(homeLink, appTitle, accountMenu,logout_btn);
     header.append(navbar);
 
     // Monthly Budget
@@ -94,7 +97,7 @@ function renderMainPage(): void {
     const budget_link = document.createElement("a");
     budget_link.className = "budget-link";
     budget_link.textContent = "Budget";
-    budget_link.href = "BudgetPage.html";
+    budget_link.href = "budgetpage.html";
 
     budgetLinks.append(income_link, expense_link, budget_link);
     overview.append(monthlyBudget, budgetLinks);
