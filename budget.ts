@@ -3,7 +3,7 @@ import {
     showCategories,
     showTotalExpensesByCategory
 } from "./src/db/Queries.ts";
-import * as d3 from "d3";
+//import * as d3 from "d3";
 
 
 
@@ -132,8 +132,8 @@ async function loadMonthlyExpenses() {
     }
 
     displayExpenses();
-    updatePieChart();
-    updateTotals();
+    //updatePieChart();
+    //updateTotals();
 }
 
 
@@ -307,8 +307,8 @@ editButton?.addEventListener("click", () => {
 
         saveMonthBudgets();
         displayExpenses();
-        updatePieChart();
-        updateTotals();
+        //updatePieChart();
+        //updateTotals();
 
         editButton.textContent = "Edit";
 
