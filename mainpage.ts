@@ -1,30 +1,29 @@
-import data from "./transactions.json";
+// import data from "./transactions.json";
 import * as Q from "./src/db/Queries";
 // import { showTransactions } from "./src/db/Queries";
 import *  as T from "./types/database.types";
 import {logout} from './src/supabaseClient'
-type Transaction = {
-    t_date: string;
-    t_type: string;
-    title: string;
-    category?: string;
-    amount: number;
-    currency: string;
-    description?: string;
-};
+// import { index } from "d3";
 
-// console.log("mainpage.ts is working wow top layer");
+type NonNullableRecord<A> = { [x in keyof A] : NonNullable<A[x]> };
+
+type Transaction = NonNullableRecord<T.Tables<"transactions">>
+
+type Category = NonNullableRecord<T.Tables<"categories">>
 
 async function renderMainPage(): Promise<void> {
-    // console.log("mainpage.ts is working wow func layer");
-    // const transactions: Transaction[] = data.transactions; // call backend
-    // const transactions = async() =>
-    // {
-    //     Q.showTransactions();
-    // }
     const transactions = await Q.showTransactions() as Transaction[];
-    // const transactions: Promise<Transaction> = Q.showTransactions;
     const yenPerDollar = 150; // call backend
+
+    const categ = await Q.showCategories() as Category[];
+    // const categ_names: string[] = [];
+    // categ.forEach((category) =>
+    // {
+    //     categ_names.push(category["category"])
+    // });
+    const categ_names = categ.map(c => c["category"]);
+    console.log(transactions);
+    console.log(categ_names);
 
     // Navigation
     const header = document.createElement("header");
@@ -169,7 +168,7 @@ async function renderMainPage(): Promise<void> {
         return `${number} ${currency}`;
     }
 
-    function openDetails(transaction: Transaction): void {
+    function openDetails(transaction: Transaction, idx: number): void {
         const currency = transaction.currency.trim().toUpperCase();
 
         popupTitle.textContent = transaction.t_type === "income"
@@ -181,7 +180,7 @@ async function renderMainPage(): Promise<void> {
         addDetail("Date", transaction.t_date);
         addDetail("Title", transaction.title);
         // addDetail("Category", transaction.category || "");
-        addDetail("Category", Q.showCategoriesV2(transaction.category) || "");
+        addDetail("Category", categ_names[idx] || "");
         addDetail("Amount", formatAmount(transaction.amount, currency));
 
         if (currency === "JPY") {
@@ -190,7 +189,7 @@ async function renderMainPage(): Promise<void> {
             addDetail("In JPY", formatAmount(transaction.amount * yenPerDollar, "JPY"));
         }
 
-        addDetail("Description", transaction.description || "");
+        addDetail("Description", transaction.short_description || "");
         popup.showModal();
     }
 
@@ -199,7 +198,9 @@ async function renderMainPage(): Promise<void> {
         .sort((a, b) => b.t_date.localeCompare(a.t_date))
         .slice(0, 4);
 
-    for (const transaction of recentTransactions) {
+    // for (const transaction of recentTransactions) {
+    recentTransactions.forEach((transaction, index) =>
+    {
         const row = document.createElement("tr");
 
         const dateCell = document.createElement("td");
@@ -209,7 +210,7 @@ async function renderMainPage(): Promise<void> {
         titleCell.textContent = transaction.title;
 
         const categoryCell = document.createElement("td");
-        categoryCell.textContent = transaction.category || "";
+        categoryCell.textContent = categ_names[index] || "";
 
         const amountCell = document.createElement("td");
         const currency = transaction.currency.trim().toUpperCase();
@@ -222,12 +223,12 @@ async function renderMainPage(): Promise<void> {
         detailsButton.className = "expense-details-button";
         detailsButton.textContent = "•••";
         detailsButton.setAttribute("aria-label", `Details for ${transaction.title}`);
-        detailsButton.addEventListener("click", () => openDetails(transaction));
+        detailsButton.addEventListener("click", () => openDetails(transaction, index));
 
         detailsCell.append(detailsButton);
         row.append(dateCell, titleCell, categoryCell, amountCell, detailsCell);
         tableBody.append(row);
-    }
+    });
 
     if (recentTransactions.length === 0) {
         const row = document.createElement("tr");

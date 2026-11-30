@@ -1,27 +1,39 @@
 import data from "./transactions.json";
 import {logout} from './src/supabaseClient'
 import * as Q from "./src/db/Queries";
+import *  as T from "./types/database.types";
 
-type Expense = {
-    id?: string | number;
-    t_date: string;
-    title: string;
-    category?: string;
-    amount: number;
-    currency: string;
-    description?: string;
-};
+// type Expense = {
+//     id?: string | number;
+//     t_date: string;
+//     title: string;
+//     category?: string;
+//     amount: number;
+//     currency: string;
+//     description?: string;
+// };
+type NonNullableRecord<A> = { [x in keyof A] : NonNullable<A[x]> };
+
+type Transaction = NonNullableRecord<T.Tables<"transactions">>
+
+type Category = NonNullableRecord<T.Tables<"categories">>
+
+type Expense = NonNullableRecord<T.Tables<"transactions">>
 
 async function renderExpensePage(): Promise<void> {
     // call backend
     // const expenses: Expense[] = data.transactions.filter(item => item.t_type === "expense");
-    const expenses = await Q.showExpenses() as Expense[];
-    if(expenses == null)
-    {
-        throw new Error("expenses are null");
-    }
+    // const expenses = await Q.showExpenses() as Expense[];
+    // if(expenses == null)
+    // {
+    //     throw new Error("expenses are null");
+    // }
 
-    const categories: string[] = []; // call backend
+
+    // const categories: string[] = []; // call backend
+    const categ = await Q.showCategories() as Category[];
+    const categories = categ.map(c => c["category"]);
+    const expenses = await Q.showExpenses() as Expense[];
     // const monthlyBudgetJPY = 10_000_000; // call backend
     const monthlyBudgetJPY = Number(await Q.showTotalBalance());
     const yenPerDollar = 150; // call backend
@@ -347,7 +359,7 @@ async function renderExpensePage(): Promise<void> {
             dateInput.value = expense.t_date;
             titleInput.value = expense.title.trim();
             amountInput.value = String(expense.amount);
-            descriptionInput.value = expense.description || "";
+            descriptionInput.value = expense.short_description || "";
 
             const currency = expense.currency.trim().toUpperCase();
             currencySelect.value = currency;
