@@ -26,3 +26,21 @@ dist-ssr
 .env.local
 supabase/.temp
 supabase/.branches
+
+# only stuff worked on
+budget.ts
+budget.json
+budgetpage.html
+BudgetStyle.css
+expensepage.html
+functions.ts
+incomepage.html
+index.html
+login.ts
+mainpage.html
+spendingpie.ts
+style.css
+tsconfig.json
+transactions.json
+vite.config.ts
+./src/db/Queries.ts
