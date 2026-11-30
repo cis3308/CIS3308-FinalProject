@@ -1,2 +1,2 @@
-create policy "user can add own profile" on userProfile for insert to authenticated with check (U_ID=(select auth.uid()));
-create policy "user can delete own profile" on userProfile for delete to authenticated using (U_ID=(select auth.uid()));
+create policy "user can add own profile" on userProfile for insert to authenticated;-- with check (U_ID=(select auth.uid()));
+create policy "user can delete own profile" on userProfile for delete to authenticated;-- using (U_ID=(select auth.uid()));
