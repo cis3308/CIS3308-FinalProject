@@ -3,7 +3,7 @@ import {
     showCategories,
     showTotalExpensesByCategory
 } from "./src/db/Queries.ts";
-//import * as d3 from "d3";
+import * as d3 from "d3";
 
 
 
@@ -109,18 +109,6 @@ function getDateRange(selectedMonth: string) {
     };
 }
 
-const monthDropdown = document.querySelector<HTMLInputElement>("#selected-month");
-
-monthDropdown?.addEventListener("change", () => {
-
-    if (!monthDropdown.value) return;
-
-    const { startDate, endDate } = getDateRange(monthDropdown.value);
-
-    console.log(startDate);
-    console.log(endDate);
-
-});
 ///////////////////////////////////////////////
 
 //get expenses by month
@@ -144,7 +132,7 @@ async function loadMonthlyExpenses() {
     }
 
     displayExpenses();
-    //updatePieChart();
+    updatePieChart();
     updateTotals();
 }
 
@@ -228,16 +216,19 @@ function displayExpenses() {
 
         category.classList.add("expense-category");
 
+
+
         const currencySymbols: Record<string, string> = {
             JPY: "¥",
             USD: "$",
         };
 
-        const symbol = currencySymbols[expense.currency] ?? expense.currency;
+        const symbol = currencySymbols[expense.currency];
 
         const top = document.createElement("div");
         top.classList.add("top");
-        
+
+        const name = document.createElement("span");
         
         const canvas = document.createElement("canvas") as HTMLCanvasElement
         const ctx = canvas.getContext("2d")!;
@@ -250,8 +241,6 @@ function displayExpenses() {
         ctx.fillStyle = color(expense.category);
         ctx.fill();
 
-
-        const name = document.createElement("span");
         name.appendChild(canvas);
         name.append(`${expense.category}`);
 
@@ -318,7 +307,7 @@ editButton?.addEventListener("click", () => {
 
         saveMonthBudgets();
         displayExpenses();
-        //updatePieChart();
+        updatePieChart();
         updateTotals();
 
         editButton.textContent = "Edit";
@@ -335,25 +324,26 @@ interface ChartData {
 }
 
 const chartElement = document.querySelector("#pie-chart-container");
-const chartContainer = d3.select(chartElement);
 
 const width = 150;
 const height = 150;
 const radius = (Math.min(width, height) / 2) - 10;
 
-const svg = chartContainer
-.append("svg")
-.attr("viewBox", `0 0 ${width} ${height}`)
-.append("g")
-.attr("transform", `translate(${width / 2}, ${height / 2})`)
+const svg = d3.select(chartElement)
+    .append("svg")
+    .attr("width", width)
+    .attr("height", height)
+    .attr("viewBox", `0 0 ${width} ${height}`)
+    .append("g")
+    .attr("transform", `translate(${width / 2}, ${height / 2})`)
 
 const pie = d3.pie<ChartData>()
-.value(d => d.value)
-.sort(null);
+    .value(d => d.value)
+    .sort(null);
 
 const arc = d3.arc()
-.innerRadius(0)
-.outerRadius(radius);
+    .innerRadius(0)
+    .outerRadius(radius);
 
 function updatePieChart(){
     const chartDatas: ChartData[] = expenses.map(expense => ({
@@ -362,7 +352,39 @@ function updatePieChart(){
     }));
 
     const nonZeroData = chartDatas.filter(item => item.value > 0);
+
+    if (nonZeroData.length === 0)
+    {
+        svg.selectAll("path").remove();
+
+        svg.selectAll(".empty-pie")
+            .data([null])
+            .join("circle")
+            .attr("class", "empty-pie")
+            .attr("r", radius)
+            .attr("fill", "gray")
+            .attr("opacity", 0.5);
+
+
+        svg.selectAll(".empty-text")
+            .data([null])
+            .join("text")
+            .attr("class", "empty-text")
+            .text("No Data")
+            .attr("x", 0)
+            .attr("y", 5)
+            .attr("text-anchor", "middle")
+            .attr("fill", "black")
+            .attr("font-weight", "500");
+
+        return;
+    }
+
+    svg.selectAll(".empty-pie").remove();
+    svg.selectAll(".empty-text").remove();
+
     const pieData = pie(nonZeroData);
+
 
     svg.selectAll("path")
         .data(pieData, d => d.data.category)
@@ -382,7 +404,7 @@ function updateTotals() {
 
     const totalSpent = expenses.reduce((sum, expense) => sum + expense.spent, 0);
 
-    const budgetElement =   document.getElementById("total-budget");
+    const budgetElement = document.getElementById("total-budget");
 
     const spentElement = document.getElementById("total-spent");
 
