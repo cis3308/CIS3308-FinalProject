@@ -1,5 +1,6 @@
 import data from "./transactions.json";
 import {logout} from './src/supabaseClient'
+import * as Q from "./src/db/Queries";
 
 type Expense = {
     id?: string | number;
@@ -11,12 +12,18 @@ type Expense = {
     description?: string;
 };
 
-function renderExpensePage(): void {
+async function renderExpensePage(): Promise<void> {
     // call backend
-    const expenses: Expense[] = data.transactions.filter(item => item.t_type === "expense");
+    // const expenses: Expense[] = data.transactions.filter(item => item.t_type === "expense");
+    const expenses = await Q.showExpenses() as Expense[];
+    if(expenses == null)
+    {
+        throw new Error("expenses are null");
+    }
 
     const categories: string[] = []; // call backend
-    const monthlyBudgetJPY = 10_000_000; // call backend
+    // const monthlyBudgetJPY = 10_000_000; // call backend
+    const monthlyBudgetJPY = Number(await Q.showTotalBalance());
     const yenPerDollar = 150; // call backend
 
     function getToday(): string {

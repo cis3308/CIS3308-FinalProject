@@ -110,6 +110,14 @@ export  const showCategories = async() =>{
   return data;
 };
 
+// grabs category name when fed c_id
+// from gianmarco
+export  const showCategoriesV2 = async(categoryID: number) =>{
+  const{data} = await supabase.from('categories')
+  .select('category').eq('c_id', categoryID);
+  return data;
+};
+
 export  const showCategoryTransactions = async(category: number) =>{
   const{data} = await supabase.from('transactions')
   .select('*').order('t_date', { ascending: false }).eq('c_id', category);

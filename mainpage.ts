@@ -1,5 +1,6 @@
 import data from "./transactions.json";
 import * as Q from "./src/db/Queries";
+// import { showTransactions } from "./src/db/Queries";
 import *  as T from "./types/database.types";
 import {logout} from './src/supabaseClient'
 type Transaction = {
@@ -12,16 +13,16 @@ type Transaction = {
     description?: string;
 };
 
-console.log("mainpage.ts is working wow top layer");
+// console.log("mainpage.ts is working wow top layer");
 
 async function renderMainPage(): Promise<void> {
-    console.log("mainpage.ts is working wow func layer");
+    // console.log("mainpage.ts is working wow func layer");
     // const transactions: Transaction[] = data.transactions; // call backend
     // const transactions = async() =>
     // {
     //     Q.showTransactions();
     // }
-    const transactions = await Q.showTransactions();
+    const transactions = await Q.showTransactions() as Transaction[];
     // const transactions: Promise<Transaction> = Q.showTransactions;
     const yenPerDollar = 150; // call backend
 
@@ -179,7 +180,8 @@ async function renderMainPage(): Promise<void> {
 
         addDetail("Date", transaction.t_date);
         addDetail("Title", transaction.title);
-        addDetail("Category", transaction.category || "");
+        // addDetail("Category", transaction.category || "");
+        addDetail("Category", Q.showCategoriesV2(transaction.category) || "");
         addDetail("Amount", formatAmount(transaction.amount, currency));
 
         if (currency === "JPY") {
@@ -193,7 +195,7 @@ async function renderMainPage(): Promise<void> {
     }
 
     // Four most recent transactions
-    const recentTransactions = [...transactions]
+    const recentTransactions =  [ ...(transactions ?? [] ) ]
         .sort((a, b) => b.t_date.localeCompare(a.t_date))
         .slice(0, 4);
 
@@ -242,6 +244,6 @@ async function renderMainPage(): Promise<void> {
     document.body.append(header, main, popup);
 }
 
-console.log("mainpage.ts is working wow bottom");
+// console.log("mainpage.ts is working wow bottom");
 
 renderMainPage();

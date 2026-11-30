@@ -1,5 +1,6 @@
 import data from "./transactions.json";
 import {logout} from './src/supabaseClient'
+import * as Q from "./src/db/Queries";
 
 type Transaction = {
     id?: string | number;
@@ -12,10 +13,10 @@ type Transaction = {
     description?: string;
 };
 
-function renderIncomePage(): void {
+async function renderIncomePage(): Promise<void> {
     const transactions: Transaction[] = [...data.transactions]; // call backend
     const categories: string[] = []; // call backend
-    const monthlyBudgetJPY = 10_000_000; // call backend
+    const monthlyBudgetJPY = Number(await Q?.showTotalBalance()); // call backend
     const yenPerDollar = 150; // call backend
 
     function getToday(): string {
