@@ -1,0 +1,15 @@
+grant select,insert,update,delete on eventEntry to authenticated;
+grant select,insert,update,delete on Categories to authenticated;
+grant select,insert,update,delete on userProfile to authenticated;
+grant select,insert,update,delete on Friends_List to authenticated;
+grant select,insert,update,delete on transactions to authenticated;
+grant select,insert,update,delete on Balance to authenticated;
+grant usage,select on sequence transactions_t_id_seq to authenticated;
+grant usage,select on sequence categories_c_id_seq to authenticated;
+grant usage,select on sequence evententry_e_id_seq to authenticated;
+alter table eventEntry owner to postgres;
+alter table Categories owner to postgres;
+alter table userProfile owner to postgres;
+alter table Friends_List owner to postgres;
+alter table transactions owner to postgres;
+alter table Balance owner to postgres;
